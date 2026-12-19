@@ -49,5 +49,16 @@
     "currency": "AUD",
     "country": "AU",
     "ship": null
+  },
+  {
+    "key": "ebay-au",
+    "name": "eBay AU",
+    "type": "ebay",
+    "base": "https://www.ebay.com.au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": {
+      "perItem": true
+    }
   }
 ]

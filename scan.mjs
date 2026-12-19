@@ -2,6 +2,7 @@
 // Usage: node scan.mjs [--fixtures fixtures] [--out data.json]
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { fetchEbay, normaliseEbay } from './ebay.mjs';
 import { fetchShopify, normaliseProduct, checkShopCurrency } from './lib.mjs';
 
 const args = process.argv.slice(2);
@@ -28,10 +29,25 @@ const meta = [];
 let items = [];
 
 for (const store of stores) {
+  if (store.type === 'ebay' && !fixturesDir && !(process.env.EBAY_CLIENT_ID && process.env.EBAY_CLIENT_SECRET)) {
+    console.log('Skipping eBay AU: no EBAY_CLIENT_ID / EBAY_CLIENT_SECRET set');
+    continue;
+  }
   const info = { key: store.key, name: store.name, base: store.base, currency: store.currency, country: store.country, ship: store.ship };
   try {
     console.log(`Scanning ${store.name}`);
     let products;
+    if (store.type === 'ebay') {
+      const raw = fixturesDir
+        ? JSON.parse(await readFile(`${fixturesDir}/${store.key}.json`, 'utf8')).itemSummaries
+        : await fetchEbay(store, { id: process.env.EBAY_CLIENT_ID, secret: process.env.EBAY_CLIENT_SECRET });
+      const list = raw.map((it) => normaliseEbay(store, it)).filter(Boolean);
+      if (list.length === 0) throw new Error('no filament listings found from eBay');
+      items.push(...list);
+      meta.push({ ...info, scannedAt: now, ok: true, count: list.length });
+      console.log(`  ${list.length} filament listings`);
+      continue;
+    }
     if (fixturesDir) products = JSON.parse(await readFile(`${fixturesDir}/${store.key}.json`, 'utf8')).products;
     else {
       const cur = await checkShopCurrency(store);

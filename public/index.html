@@ -62,6 +62,9 @@ summary::-webkit-details-marker{display:none}
 .pp s{opacity:.7}
 .more[hidden]{display:none}
 .more{display:block;width:100%;margin:14px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+#also{margin-top:26px;color:var(--mute);font-size:14px}
+#also .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#also a{color:var(--acc);border:1px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none;background:var(--card)}
 footer{margin-top:36px;border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:13px}
 a{color:var(--acc)}
 .empty{text-align:center;color:var(--mute);padding:40px 0}
@@ -112,6 +115,8 @@ a{color:var(--acc)}
   <div class="count" id="count"></div>
   <div id="list"></div>
   <button class="more" id="more" hidden>Show more</button>
+
+  <div class="also" id="also"></div>
 
   <footer>
     Prices are scanned twice a day from each store's public product feed, so check the final price and stock at the store.
@@ -182,7 +187,8 @@ function compute(x) {
   const sub = x.p * n;
   const cfg = s && shipCfg(s);
   let ship = null;
-  if (cfg && cfg.fee != null) ship = cfg.freeOver != null && sub >= cfg.freeOver ? 0 : cfg.fee;
+  if (x.sh != null) ship = x.sh * n;
+  else if (cfg && cfg.fee != null) ship = cfg.freeOver != null && sub >= cfg.freeOver ? 0 : cfg.fee;
   const delivered = sub + (ship || 0);
   const kg = x.kg ? x.kg * n : null;
   return { sub, ship, delivered, dpk: kg ? delivered / kg : null, pk: x.pk, off: x.cp ? 1 - x.p / x.cp : 0 };
@@ -270,7 +276,24 @@ function card({ x, c }) {
   return a;
 }
 
+function alsoLinks() {
+  let t = state.q.trim() || 'pla';
+  if (!/filament/i.test(t)) t += ' filament';
+  const e = encodeURIComponent(t + ' 1kg');
+  const box = $('also');
+  box.replaceChildren();
+  box.append(el('div', null, 'Not in the list? Search these for "' + t + '" (no price feed, so check the price per kg yourself)'));
+  const row = el('div', 'row');
+  [
+    ['Amazon AU', 'https://www.amazon.com.au/s?k=' + e],
+    ['eBay AU', 'https://www.ebay.com.au/sch/i.html?_nkw=' + e + '&_sacat=183065&LH_BIN=1&_sop=15'],
+    ['AliExpress', 'https://www.aliexpress.com/w/wholesale-' + encodeURIComponent(t + ' 1kg').replace(/%20/g, '-') + '.html'],
+  ].forEach(([n, u]) => { const a = el('a', null, n); a.href = u; a.target = '_blank'; a.rel = 'noopener'; row.append(a); });
+  box.append(row);
+}
+
 function render() {
+  alsoLinks();
   const list = filtered();
   const box = $('list');
   box.replaceChildren();
@@ -302,6 +325,7 @@ function buildShipUI() {
   const box = $('ship');
   box.replaceChildren();
   DATA.stores.forEach((s) => {
+    if (s.ship && s.ship.perItem) return;
     const cfg = shipCfg(s) || {};
     const wrap = el('div');
     wrap.append(el('div', 'label', s.name));
@@ -335,7 +359,7 @@ function banner() {
   bad.forEach((s) => box.append(el('div', 'banner bad', s.name + ' failed its last scan (' + (s.error || 'unknown error') + '). Showing older prices from ' + ago(s.scannedAt) + '.')));
   const stale = DATA.stores.filter((s) => s.ok && s.scannedAt && Date.now() - new Date(s.scannedAt) > 36 * 36e5);
   stale.forEach((s) => box.append(el('div', 'banner', s.name + ' prices are ' + ago(s.scannedAt) + ' old.')));
-  const unk = DATA.stores.filter((s) => { const c = shipCfg(s); return !c || c.fee == null; });
+  const unk = DATA.stores.filter((s) => { const c = shipCfg(s); return !(s.ship && s.ship.perItem) && (!c || c.fee == null); });
   if (unk.length) box.append(el('div', 'banner', 'Shipping for ' + unk.map((s) => s.name).join(' and ') + ' is not set, so its delivered price excludes shipping. Add it under settings.'));
   const upd = DATA.stores.map((s) => s.name + ' ' + ago(s.scannedAt)).join(' · ');
   $('fxnote').textContent = 'Last checked: ' + upd;

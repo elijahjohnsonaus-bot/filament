@@ -8,6 +8,14 @@ const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
 const MATERIAL_WORDS =
   /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
 
+// For marketplace listings that only have a title to go on.
+export function titleLooksFilament(title) {
+  if (ALWAYS_REJECT.test(title) || SOFT_REJECT.test(title)) return false;
+  if (!(/filament/i.test(title) || MATERIAL_STRONG.test(title))) return false;
+  if (/\bspools?\b/i.test(title) && !MATERIAL_STRONG.test(title) && !/\d\s?kg/i.test(title)) return false;
+  return true;
+}
+
 export function parseWeight(texts, grams) {
   const t = texts.filter(Boolean).join(' | ').replace(/,/g, '');
   let unit = null;
