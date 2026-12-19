@@ -29,6 +29,9 @@ input:focus,select:focus{border-color:var(--acc)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:999px}
+.seg button{border:0;background:transparent;color:inherit;border-radius:999px;padding:8px 6px;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#181224;font-weight:650}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#181224;font-weight:650}
 .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:10px 0 0}
 details{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
@@ -81,6 +84,8 @@ a{color:var(--acc)}
   <div class="chips" id="mats"></div>
   <div class="label">Store</div>
   <div class="chips" id="stores"></div>
+  <div class="label">Pack</div>
+  <div class="seg" id="pack" role="group" aria-label="Pack size"></div>
 
   <details>
     <summary>More filters and settings</summary>
@@ -137,7 +142,7 @@ const state = {
   sort: ['pk', 'price', 'off'].includes(store.get('sort', 'pk')) ? store.get('sort', 'pk') : 'pk',
   dia: store.get('dia', '1.75'),
   fin: '',
-  pack: '', // always any pack size
+  pack: ['', 'single', 'bundle'].includes(store.get('pack', '')) ? store.get('pack', '') : '',
   instock: store.get('instock', true),
   norefill: store.get('norefill', false),
   unk: store.get('unk', false),
@@ -182,8 +187,7 @@ function filtered() {
     if (state.fin && !x.f.includes(state.fin)) continue;
     if (state.pack && x.kg) {
       if (state.pack === 'single' && x.kg > 1.5) continue;
-      if (state.pack === 'multi' && (x.kg < 2 || x.kg > 5)) continue;
-      if (state.pack === 'bulk' && x.kg < 5) continue;
+      if (state.pack === 'bundle' && x.kg < 2) continue;
     }
     if (q.length) {
       const hay = (x.t + ' ' + x.v + ' ' + x.c + ' ' + x.m + ' ' + x.f.join(' ')).toLowerCase();
@@ -277,6 +281,18 @@ function render() {
   $('more').hidden = slice.length >= list.length;
 }
 
+function packSeg() {
+  const box = $('pack');
+  box.replaceChildren();
+  [['', 'Any'], ['single', 'Single roll'], ['bundle', 'Bundle']].forEach(([val, text]) => {
+    const b = el('button', null, text);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', state.pack === val);
+    b.onclick = () => { state.pack = val; store.set('pack', val); packSeg(); shown = PAGE; render(); };
+    box.append(b);
+  });
+}
+
 function chips(id, values, set, label) {
   const box = $(id);
   box.replaceChildren();
@@ -326,7 +342,7 @@ function init() {
   $('unk').onchange = (e) => { state.unk = e.target.checked; store.set('unk', state.unk); shown = PAGE; render(); };
   $('more').onclick = () => { shown += PAGE; render(); };
 
-  banner(); render();
+  packSeg(); banner(); render();
 }
 
 load().then(init).catch((e) => {
