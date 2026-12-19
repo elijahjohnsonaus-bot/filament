@@ -4,6 +4,7 @@ const ALWAYS_REJECT =
   /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen)\b/i;
+const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
 const MATERIAL_WORDS =
   /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
 
@@ -104,6 +105,7 @@ export function normaliseProduct(store, p) {
     typedFilament ||
     /filament/i.test(tags) ||
     /filament/i.test(title) ||
+    MATERIAL_STRONG.test(title) ||
     (MATERIAL_WORDS.test(title) && /(1\.75|2\.85|\d\s?kg|\bspool|\broll|-(CF|GF)\b)/i.test(title)) ||
     /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(-\w+)*\b/i.test(title);
   if (!looksFilament) return [];
