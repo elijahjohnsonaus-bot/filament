@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T10:25:30Z",
+  "updatedAt": "2026-12-19T15:23:50Z",
   "listings": [
     {
       "store": "ebay-au-web",
@@ -33,6 +33,116 @@
       "shipping": 0,
       "seller": "friendly-arm",
       "checkedAt": "2026-12-19T10:24:50Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "1KG Spool of PLA/PLA Plus+ 1.75mm 3D Printer Filament for Artistic Projects AU",
+      "url": "https://www.ebay.com.au/itm/820403731927",
+      "currency": "AUD",
+      "price": 19.9,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "ideallifeclub",
+      "checkedAt": "2026-12-19T15:16:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "JAYO 1.1KG PETG Refill Filament Grey Spool-Free Refill 3D Printer Filament Neat",
+      "url": "https://www.ebay.com.au/itm/800902116789",
+      "currency": "AUD",
+      "price": 24.29,
+      "kg": 1.1,
+      "shipping": 0,
+      "seller": "",
+      "checkedAt": "2026-12-19T15:10:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "CC3D Standard PETG Filament Black 1KG 1.75Mm 3D Printer Filament FDM Basic PETG",
+      "url": "https://www.ebay.com.au/itm/407382244405",
+      "currency": "AUD",
+      "price": 22.38,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "Universell_1",
+      "checkedAt": "2026-12-19T15:12:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "CC3D Standard PETG Filament Transparent 1KG 1.75mm 3D Printer Filament FDM 3D Pr",
+      "url": "https://www.ebay.com.au/itm/407341524066",
+      "currency": "AUD",
+      "price": 22.39,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "WebRetailers",
+      "checkedAt": "2026-12-19T15:14:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Standard PETG Filament Black 1KG 1.75Mm 3D Printer Filament FDM Basic PETG 2.2Lb",
+      "url": "https://www.ebay.com.au/itm/287702481660",
+      "currency": "AUD",
+      "price": 23.54,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "thealternativecollective",
+      "checkedAt": "2026-12-19T15:21:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "TECBEARS PETG 3D Printer Filament Consumables 1.75MM 1KG NO Tangle Neatly Black",
+      "url": "https://www.ebay.com.au/itm/316835100331",
+      "currency": "AUD",
+      "price": 22.79,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "TECBEARS_Official_Store",
+      "checkedAt": "2026-12-19T15:22:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "TECBEARS PETG 3D Printer Filament Consumables 1.75MM 1KG NO Tangle Neatly White",
+      "url": "https://www.ebay.com.au/itm/316835105431",
+      "currency": "AUD",
+      "price": 22.79,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "",
+      "checkedAt": "2026-12-19T15:22:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "TECBEARS PETG 3D Printer Filament Consumables 1.75MM 1KG NO Tangle Neatly Clear",
+      "url": "https://www.ebay.com.au/itm/316835139382",
+      "currency": "AUD",
+      "price": 23.69,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "",
+      "checkedAt": "2026-12-19T15:22:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Standard PETG Filament Black 1KG 1.75Mm 3D Printer Filament FDM Basic PETG",
+      "url": "https://www.ebay.com.au/itm/198755295916",
+      "currency": "AUD",
+      "price": 24.12,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "",
+      "checkedAt": "2026-12-19T15:21:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "TECBEARS PETG Fast-Print Matte 3D Printer Filament 50-600mm/s 1KG Black Neatly",
+      "url": "https://www.ebay.com.au/itm/316839574842",
+      "currency": "AUD",
+      "price": 24.19,
+      "kg": 1,
+      "shipping": 0,
+      "seller": "",
+      "checkedAt": "2026-12-19T15:05:00Z"
     }
   ]
 }
