@@ -13,6 +13,41 @@
     "base": "https://au.elegoo.com",
     "currency": "AUD",
     "country": "AU",
-    "ship": { "fee": 7, "freeOver": 70 }
+    "ship": {
+      "fee": 7,
+      "freeOver": 70
+    }
+  },
+  {
+    "key": "dremc",
+    "name": "DREMC",
+    "base": "https://store.dremc.com.au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "3dbro",
+    "name": "3D BRO",
+    "base": "https://3dbro.com.au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "frankly3dp",
+    "name": "Frankly 3D Printing",
+    "base": "https://frankly3dprinting.com.au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "flashforge-au",
+    "name": "Flashforge AU",
+    "base": "https://au.flashforge.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
   }
 ]
