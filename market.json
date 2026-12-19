@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T15:23:50Z",
+  "updatedAt": "2026-12-19T22:45:00Z",
   "listings": [
     {
       "store": "ebay-au-web",
@@ -143,6 +143,617 @@
       "shipping": 0,
       "seller": "",
       "checkedAt": "2026-12-19T15:05:00Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PLA+ PLA 1.75mm 3D Printer Filament 1KG+ Neatly Wound Eco-friendly",
+      "url": "https://www.ebay.com.au/itm/860115209174",
+      "currency": "AUD",
+      "price": 19.95,
+      "shipping": 0,
+      "seller": "zcgee",
+      "checkedAt": "2026-12-19T22:37:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PETG 3D Filament 1.75mm 1kg - Grey",
+      "url": "https://www.ebay.com.au/itm/236295132546",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PETG 3D Filament 1.75mm 1kg - White",
+      "url": "https://www.ebay.com.au/itm/236295093061",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PETG 3D Filament 1.75mm 1kg - Black",
+      "url": "https://www.ebay.com.au/itm/236295093077",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PETG 3D Filament 1.75mm 1kg - Black",
+      "url": "https://www.ebay.com.au/itm/236295120718",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PLA Pro 3D Filament 1.75mm 1kg - Grey",
+      "url": "https://www.ebay.com.au/itm/236295093069",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PLA Pro 3D Filament 1.75mm 1kg - White",
+      "url": "https://www.ebay.com.au/itm/236295093076",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PLA Pro 3D Filament 1.75mm 1kg - White",
+      "url": "https://www.ebay.com.au/itm/236295132519",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PLA Pro 3D Filament 1.75mm 1kg - Blue",
+      "url": "https://www.ebay.com.au/itm/236295132628",
+      "currency": "AUD",
+      "price": 35.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PolyTerra Dual Matte PLA 1.75mm 1kg Filament",
+      "url": "https://www.ebay.com.au/itm/168294498440",
+      "currency": "AUD",
+      "price": 38.11,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyTerra™ Gradient PLA / Panchroma Matte Gradient PLA 1.75mm 1kg",
+      "url": "https://www.ebay.com.au/itm/336026567132",
+      "currency": "AUD",
+      "price": 58.95,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PolyMaker PolyLite™ PETG 1.75mm Filament 1kg Spool",
+      "url": "https://www.ebay.com.au/itm/168294498429",
+      "currency": "AUD",
+      "price": 44.8,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PolyMaker PolyLite PLA+ Pro 1.75mm Filament 1kg Spool",
+      "url": "https://www.ebay.com.au/itm/168294498448",
+      "currency": "AUD",
+      "price": 47.04,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PolyMaker PolyLite PLA SILK / DUAL SILK 1.75mm Filament 1kg Spool",
+      "url": "https://www.ebay.com.au/itm/168294468843",
+      "currency": "AUD",
+      "price": 51.36,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Panchroma PLA Filament 1.75mm 1kg Black",
+      "url": "https://www.ebay.com.au/itm/840108988592",
+      "currency": "AUD",
+      "price": 36.04,
+      "shipping": 35.93,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker Silk PLA Filament Gunmetal Grey 1kg 1.75mm - NEW",
+      "url": "https://www.ebay.com.au/itm/186949833103",
+      "currency": "AUD",
+      "price": 17.02,
+      "shipping": 56.16,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PLA-CF 3D Filament 1.75mm 1kg - Black",
+      "url": "https://www.ebay.com.au/itm/236295093064",
+      "currency": "AUD",
+      "price": 55.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite™ PLA-CF 3D Filament 1.75mm 1kg - Black",
+      "url": "https://www.ebay.com.au/itm/236295132532",
+      "currency": "AUD",
+      "price": 55.99,
+      "shipping": 17.82,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Panchroma Polymaker PLA Silk Gold 1.75mm 1kg 3D Printer Filament CA03006",
+      "url": "https://www.ebay.com.au/itm/880132766447",
+      "currency": "AUD",
+      "price": 32.34,
+      "shipping": 41.91,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite PLA 3D Printer Filament 1.75mm 1kg Vacuum Sealed — Azure Blue",
+      "url": "https://www.ebay.com.au/itm/860150143473",
+      "currency": "AUD",
+      "price": 40.86,
+      "shipping": 36.04,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyTerra PLA Filament Cotton White 1.75mm 1kg Spool PM70822",
+      "url": "https://www.ebay.com.au/itm/820343544556",
+      "currency": "AUD",
+      "price": 34.06,
+      "shipping": 43.1,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker Style# PolyTerra PLA 1.75mm 1kg Charcoal Black 3D Printer Filament New",
+      "url": "https://www.ebay.com.au/itm/960074175877",
+      "currency": "AUD",
+      "price": 35.24,
+      "shipping": 41.99,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PETG Filament 1.75mm 1kg White 3D Printer Filament 3D Print",
+      "url": "https://www.ebay.com.au/itm/128159831709",
+      "currency": "AUD",
+      "price": 42.5,
+      "shipping": 36.07,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker Matte PLA Filament 1.75Mm, 1Kg, Pastel Peanut",
+      "url": "https://www.ebay.com.au/itm/407390865529",
+      "currency": "AUD",
+      "price": 42.56,
+      "shipping": 36.07,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PETG Filament 1.75mm, 1KG, Black",
+      "url": "https://www.ebay.com.au/itm/227565036723",
+      "currency": "AUD",
+      "price": 44.16,
+      "shipping": 36.1,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "NEW PolyLite PLA Grey 1kg 2.85mm Spool",
+      "url": "https://www.ebay.com.au/itm/287771589733",
+      "currency": "AUD",
+      "price": 25.47,
+      "shipping": 54.9,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PLA Filament 1.75mm 1kg Steel Grey Panchroma",
+      "url": "https://www.ebay.com.au/itm/128223710696",
+      "currency": "AUD",
+      "price": 44.31,
+      "shipping": 36.12,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Panchroma Polymaker PLA Marble White 1.75mm 1kg 3D Printer Filament CA04005",
+      "url": "https://www.ebay.com.au/itm/880132859858",
+      "currency": "AUD",
+      "price": 39.15,
+      "shipping": 42.07,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker Panchroma Matte PLA Filament 1.75mm, 1kg, Lotus Pink",
+      "url": "https://www.ebay.com.au/itm/198835590108",
+      "currency": "AUD",
+      "price": 45.3,
+      "shipping": 36.14,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker Panchroma Marble PLA Filament Refill 1.75mm 1kg, White",
+      "url": "https://www.ebay.com.au/itm/920192007334",
+      "currency": "AUD",
+      "price": 45.3,
+      "shipping": 36.14,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PETG Filament 1.75mm, 1KG, Magenta",
+      "url": "https://www.ebay.com.au/itm/267851325363",
+      "currency": "AUD",
+      "price": 46.14,
+      "shipping": 36.15,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "PLA Filament 1.75mm 1kg Stone Blue Panchroma",
+      "url": "https://www.ebay.com.au/itm/117549167954",
+      "currency": "AUD",
+      "price": 46.34,
+      "shipping": 36.15,
+      "checkedAt": "2026-12-19T22:40:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PETG 1.75mm 3D Printer Filament 1KG Black Dimensional Accuracy ±0.05mm",
+      "url": "https://www.ebay.com.au/itm/257351092960",
+      "currency": "AUD",
+      "price": 30.01,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA Translucent Filament 1.75mm, Dimensional Accuracy +/- 0.03mm, 1KG Spool",
+      "url": "https://www.ebay.com.au/itm/407341526451",
+      "currency": "AUD",
+      "price": 34.87,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ 3D Printing Filament PLA PRO Plus Spool 1.75mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/920168341762",
+      "currency": "AUD",
+      "price": 35.38,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ 3D Printing Filament PLA PRO Plus Spool 1.75mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/366617129991",
+      "currency": "AUD",
+      "price": 35.39,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Esun PLA+ 3D Printing Filament PLA PRO plus Spool 1.75Mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/198253948920",
+      "currency": "AUD",
+      "price": 35.8,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN Basic PLA Filament 1.75mm ePLA 3D Printing Filament Dimensional White 1KG",
+      "url": "https://www.ebay.com.au/itm/137995261129",
+      "currency": "AUD",
+      "price": 35.88,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Esun Upgraded Matte PLA Filament 1.75Mm, Dimensional Accuracy +/- 0.02Mm, 1KG Sp",
+      "url": "https://www.ebay.com.au/itm/407382243238",
+      "currency": "AUD",
+      "price": 36.2,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Esun PLA+ 3D PLA+ Printing Filament PLA PRO plus Spool 1.75Mm 1KG Dimensional Ac",
+      "url": "https://www.ebay.com.au/itm/407382250275",
+      "currency": "AUD",
+      "price": 36.2,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Esun Upgraded Matte PLA Filament 1.75Mm, Dimensional Accuracy +/- 0.02Mm, 1KG Sp",
+      "url": "https://www.ebay.com.au/itm/157595915774",
+      "currency": "AUD",
+      "price": 37.11,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ 3D Printing Filament PLA PRO Plus Spool 1.75mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/920168340893",
+      "currency": "AUD",
+      "price": 38.17,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Coral Orange",
+      "url": "https://www.ebay.com.au/itm/147036553109",
+      "currency": "AUD",
+      "price": 23.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ 3D PLA+ Printing Filament PLA PRO Plus Spool 1.75mm 1KG Dimensional Ac",
+      "url": "https://www.ebay.com.au/itm/226612328071",
+      "currency": "AUD",
+      "price": 38.99,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PETG Filament 1.75mm High Strength & Durability 3D Printer Filament Red 1KG",
+      "url": "https://www.ebay.com.au/itm/138015357473",
+      "currency": "AUD",
+      "price": 39.31,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA Filament 1.75mm White 1KG High Speed 3D Printer Filament",
+      "url": "https://www.ebay.com.au/itm/407040066309",
+      "currency": "AUD",
+      "price": 39.84,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Esun PLA+ 3D Printing Filament PLA PRO plus Spool 1.75Mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/357423054837",
+      "currency": "AUD",
+      "price": 40.01,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSun Silk PLA 3D Filament 1.75mm 1kg Blue",
+      "url": "https://www.ebay.com.au/itm/136996949703",
+      "currency": "AUD",
+      "price": 25.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Blue",
+      "url": "https://www.ebay.com.au/itm/147125237770",
+      "currency": "AUD",
+      "price": 25.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Silver",
+      "url": "https://www.ebay.com.au/itm/136997165502",
+      "currency": "AUD",
+      "price": 25.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Olive Green",
+      "url": "https://www.ebay.com.au/itm/146849122780",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Red",
+      "url": "https://www.ebay.com.au/itm/146849039236",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Green",
+      "url": "https://www.ebay.com.au/itm/146849081513",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Orange",
+      "url": "https://www.ebay.com.au/itm/146849118398",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Space Blue",
+      "url": "https://www.ebay.com.au/itm/146847504372",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Very Peri",
+      "url": "https://www.ebay.com.au/itm/146849087759",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg - Peak Green",
+      "url": "https://www.ebay.com.au/itm/136498532292",
+      "currency": "AUD",
+      "price": 26.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA 3D Printing Filament PLA PRO Plus Spool 1.75mm 1KG Bone White",
+      "url": "https://www.ebay.com.au/itm/137958084786",
+      "currency": "AUD",
+      "price": 42.41,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSun PLA Matte 3D Filament 1.75mm 1kg Rainbow - Sunrise",
+      "url": "https://www.ebay.com.au/itm/147036296207",
+      "currency": "AUD",
+      "price": 29.95,
+      "shipping": 14.5,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ 3D Printing Filament PLA PRO Plus Spool 1.75mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/820279405578",
+      "currency": "AUD",
+      "price": 44.95,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "eSUN PLA+ 3D Printing Filament PLA PRO Plus Spool 1.75mm 1KG Dimensional Accurac",
+      "url": "https://www.ebay.com.au/itm/168819566759",
+      "currency": "AUD",
+      "price": 44.99,
+      "shipping": 0,
+      "checkedAt": "2026-12-19T22:42:00Z",
+      "kg": 1
     }
   ]
 }
