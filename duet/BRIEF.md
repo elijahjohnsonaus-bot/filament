@@ -69,11 +69,12 @@ For the 10 cheapest-per-kg listings on each site, open the product page and conf
 - If a listing is rejected by the repo's checks or looks like it should be accepted, do not change the checks. Leave the listing out and mention it in your report.
 - Many eBay and AliExpress listings have several colours, materials or sizes at different prices. If every option has the same price and weight, record the listing once with no `option`.
 - If the options have different prices, record one row per option you checked, each with its own `option`:
-  - On the item page, pick the option(s) in the page's drop-downs and read the single price the page then shows. Never use the low end of a price range ("AU $12.85 to AU $19.99") for a row.
+  - On the item page, pick a choice in every drop-down and read the price the page then shows. Before every drop-down is picked, the page shows only the lowest price of the whole listing (often a 0.5kg spool, TPU or an out-of-stock option), so that figure is never a row. The pick is complete when the page's address gains `?var=NUMBER`. Never use the low end of a search-result range ("AU $12.85 to AU $19.99") either.
   - Write `option` as the choices you picked, in the page's own words, material first, joined by " / " (e.g. `PETG / Black`, `Silk PLA / Gold`). Always include the material when the title lists more than one, because the app takes the material from `option`.
-  - If the price is already a single figure after picking only the material (every colour of that material costs the same), one row for that material is enough: `option` is the material alone (e.g. `PETG`).
+  - The one exception: when the search result shows a single price, not a range, every option costs that price, so you may record one row per material without picking colours (`option` is the material alone, e.g. `PETG`).
   - If the chosen option has its own weight (e.g. "1.1KG"), put it in `option`. A title that lists several weights is rejected unless `option` names one.
   - Skip options shown as out of stock, and options outside the run's scope (e.g. ABS, TPU).
-  - Use the same clean `/itm/NUMBER` url for every option row. If the page's address gains `?var=NUMBER` after picking, you may keep that `var` in the url; nothing else.
+  - Use the clean `/itm/NUMBER` url plus the `?var=NUMBER` the page's address shows for that option (e.g. `https://www.ebay.com.au/itm/403897961265?var=673783004530`), so the link opens that option. Keep nothing else from the address.
+  - The drop-downs can be worked with the keyboard to save effort: click a drop-down once, then Space opens it, the arrow keys move, Space picks, and Tab moves to the next drop-down.
   - Do not also record the same listing without `option`.
 - Finish with a short report: listings recorded per site, anything blocked, and the 5 cheapest per kg overall.

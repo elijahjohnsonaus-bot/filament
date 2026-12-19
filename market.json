@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T22:45:00Z",
+  "updatedAt": "2026-12-19T23:15:00Z",
   "listings": [
     {
       "store": "ebay-au-web",
@@ -754,6 +754,66 @@
       "shipping": 0,
       "checkedAt": "2026-12-19T22:42:00Z",
       "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "currency": "AUD",
+      "title": "[Buy 10 Pay 7] PLA PETG Silk Matte 3D Printer Filament 1.75mm 1KG Bundle Spools",
+      "url": "https://www.ebay.com.au/itm/403974430220",
+      "price": 18.99,
+      "shipping": 0,
+      "option": "PLA",
+      "seller": "keepang3dprinter",
+      "checkedAt": "2026-12-19T22:56:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "currency": "AUD",
+      "title": "[Buy 10 Pay 7] PLA PETG Silk Matte 3D Printer Filament 1.75mm 1KG Bundle Spools",
+      "url": "https://www.ebay.com.au/itm/403974430220",
+      "price": 18.99,
+      "shipping": 0,
+      "option": "Silk PLA",
+      "seller": "keepang3dprinter",
+      "checkedAt": "2026-12-19T22:56:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "currency": "AUD",
+      "title": "[Buy 10 Pay 7] PLA PETG Silk Matte 3D Printer Filament 1.75mm 1KG Bundle Spools",
+      "url": "https://www.ebay.com.au/itm/403974430220",
+      "price": 18.99,
+      "shipping": 0,
+      "option": "PETG",
+      "seller": "keepang3dprinter",
+      "checkedAt": "2026-12-19T22:56:00Z",
+      "kg": 1
+    },
+    {
+      "store": "ebay-au-web",
+      "currency": "AUD",
+      "title": "[BUY 10 PAY 6] JAYO PLA Classic PETG PLA+ SILK 3D Printer Filament 1.75mm 1.1KG",
+      "url": "https://www.ebay.com.au/itm/403897961265?var=673783004530",
+      "price": 29.08,
+      "shipping": 0,
+      "option": "PLA / PLA White",
+      "seller": "JAYO-3D-Global",
+      "checkedAt": "2026-12-19T23:10:00Z",
+      "kg": 1.1
+    },
+    {
+      "store": "ebay-au-web",
+      "currency": "AUD",
+      "title": "[BUY 10 PAY 6] JAYO PLA Classic PETG PLA+ SILK 3D Printer Filament 1.75mm 1.1KG",
+      "url": "https://www.ebay.com.au/itm/403897961265?var=673783004531",
+      "price": 29.08,
+      "shipping": 0,
+      "option": "PLA / PLA Grey",
+      "seller": "JAYO-3D-Global",
+      "checkedAt": "2026-12-19T23:10:00Z",
+      "kg": 1.1
     }
   ]
 }
