@@ -8,9 +8,12 @@ const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
 const MATERIAL_WORDS =
   /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
 
+// Part-filled spools, discontinued lines and region-locked variants give wrong or unbuyable numbers.
+const NOT_BUYABLE = /discontinued|\b(?:EU|US|UK|USA|CA|NZ)\s*(?:only|warehouse)\b|short spools?|\d+\s?%\s*min|flash sale product bundle|clearance lot|\bB[- ]?grade\b/i;
+
 // For marketplace listings that only have a title to go on.
 export function titleLooksFilament(title) {
-  if (ALWAYS_REJECT.test(title) || SOFT_REJECT.test(title)) return false;
+  if (ALWAYS_REJECT.test(title) || SOFT_REJECT.test(title) || NOT_BUYABLE.test(title)) return false;
   if (!(/filament/i.test(title) || MATERIAL_STRONG.test(title))) return false;
   if (/\bspools?\b/i.test(title) && !MATERIAL_STRONG.test(title) && !/\d\s?kg/i.test(title)) return false;
   return true;
@@ -127,6 +130,7 @@ export function normaliseProduct(store, p) {
     const price = parseFloat(v.price);
     if (!isFinite(price) || price <= 0) continue;
     const vt = v.title && v.title !== 'Default Title' ? v.title.replace(/^#/, '') : '';
+    if (NOT_BUYABLE.test(`${title} ${vt}`)) continue;
     const text = `${title} ${vt} ${tags}`;
     const w = parseWeight([vt, title, v.sku], v.grams);
     const mat = parseMaterial(`${head} ${vt}`);
