@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0b1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FilaOz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>FilaOz: Aussie filament prices per kg</title>
+<style>
+:root{--bg:#0e0b1a;--card:#181426;--line:#302a40;--text:#eeeaf8;--mute:#b6aec7;--acc:#bda8ff;--acc2:#7c5cff;--good:#7be0a5;--warn:#ffcb6b;--bad:#ff8a8a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 48px env(safe-area-inset-left)}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:30px;letter-spacing:-1px;margin:8px 0 0}
+h1 span{color:var(--acc)}
+.sub{color:var(--mute);margin:2px 0 14px}
+input,select,button{font:inherit;color:inherit}
+input[type=search],input[type=number],select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#181224;font-weight:650}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:10px 0 0}
+details{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+summary{cursor:pointer;padding:10px 0;color:var(--acc);font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.grid2 label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.toggle{display:flex;align-items:center;gap:10px;padding:8px 0}
+.toggle input{width:22px;height:22px;accent-color:var(--acc2)}
+.note{color:var(--mute);font-size:14px}
+.banner{margin:12px 0;padding:10px 14px;border-radius:12px;background:#2a2312;border:1px solid #5a4a1a;color:var(--warn);font-size:14px}
+.banner.bad{background:#2a1414;border-color:#5a1f1f;color:var(--bad)}
+.count{margin:14px 2px 6px;color:var(--mute);font-size:14px}
+.card{display:grid;grid-template-columns:56px 1fr auto;grid-template-areas:'thumb main price' 'tags tags tags';gap:8px 12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;text-decoration:none;color:inherit}
+.card:active{border-color:var(--acc)}
+.card.oos{opacity:.55}
+.thumb{grid-area:thumb;width:56px;height:56px;border-radius:10px;background:#221c33;object-fit:cover}
+.t{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:13px;margin-top:3px;overflow-wrap:anywhere}
+.tags{grid-area:tags;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.tag.store{color:var(--acc);border-color:#4a3f78}
+.tag.refill{color:var(--warn);border-color:#5a4a1a}
+.tag.off{color:var(--good);border-color:#24553b}
+.tag.out{color:var(--bad);border-color:#5a1f1f}
+.price{grid-area:price;text-align:right;white-space:nowrap}
+.main{grid-area:main;min-width:0}
+.pk{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.pk small{font-size:12px;color:var(--mute);font-weight:500;letter-spacing:0}
+.pp{font-size:13px;color:var(--mute)}
+.pp s{opacity:.7}
+.more{display:block;width:100%;margin:14px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:13px}
+a{color:var(--acc)}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fila<span>Oz</span></h1>
+  <p class="sub">Filament prices per kg, delivered to you in Oak Flats.</p>
+
+  <input id="q" type="search" placeholder="Search filament or colour" autocomplete="off" enterkeyhint="search">
+
+  <div class="label">Material</div>
+  <div class="chips" id="mats"></div>
+  <div class="label">Store</div>
+  <div class="chips" id="stores"></div>
+
+  <details>
+    <summary>More filters and settings</summary>
+    <div class="grid2">
+      <div><label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="dpk">Delivered $/kg</option>
+          <option value="pk">Price $/kg</option>
+          <option value="price">Pack price</option>
+          <option value="off">Biggest discount</option>
+        </select></div>
+      <div><label for="qty">Buying how many</label>
+        <select id="qty"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
+      <div><label for="dia">Diameter</label>
+        <select id="dia"><option value="1.75">1.75 mm</option><option value="">Any</option><option value="2.85">2.85 mm</option></select></div>
+      <div><label for="fin">Finish</label>
+        <select id="fin"><option value="">Any</option></select></div>
+    </div>
+    <label class="toggle"><input type="checkbox" id="instock" checked> In stock only</label>
+    <label class="toggle"><input type="checkbox" id="norefill"> Hide refills (no spool)</label>
+    <label class="toggle"><input type="checkbox" id="unk"> Include listings with unknown weight</label>
+
+    <div class="label">Shipping to 2527</div>
+    <p class="note">Delivered price adds shipping to the whole order. Leave blank if you don't know it yet.</p>
+    <div id="ship"></div>
+    <p class="note" id="fxnote"></p>
+  </details>
+
+  <div id="status"></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+  <button class="more" id="more" hidden>Show more</button>
+
+  <footer>
+    Prices are scanned twice a day from each store's public product feed, so check the final price and stock at the store.
+    Delivered prices use the shipping numbers above and exclude coupons and account discounts.
+    "Est." weight means the pack size was inferred from the shipping weight. Not affiliated with any store or brand.
+  </footer>
+</div>
+
+<script>
+const REPO = 'elijahjohnsonaus-bot/filament';
+const DATA_URLS = ['https://raw.githubusercontent.com/' + REPO + '/main/data.json', 'data.json'];
+const PAGE = 60;
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('filaoz:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('filaoz:' + k, JSON.stringify(v)); } catch {} },
+};
+
+let DATA = null;
+let shown = PAGE;
+const state = {
+  q: '',
+  mats: new Set(),
+  stores: new Set(),
+  sort: store.get('sort', 'dpk'),
+  qty: store.get('qty', 1),
+  dia: store.get('dia', '1.75'),
+  fin: '',
+  instock: store.get('instock', true),
+  norefill: store.get('norefill', false),
+  unk: store.get('unk', false),
+  ship: store.get('ship', {}), // { storeKey: {fee, freeOver} } overrides
+};
+
+const money = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
+const ago = (iso) => {
+  if (!iso) return 'never';
+  const h = (Date.now() - new Date(iso)) / 36e5;
+  if (h < 1) return 'under an hour ago';
+  if (h < 24) return Math.round(h) + ' h ago';
+  return Math.round(h / 24) + ' d ago';
+};
+
+async function load() {
+  let lastErr;
+  for (const url of DATA_URLS) {
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      DATA = await res.json();
+      return;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+function shipCfg(s) {
+  const o = state.ship[s.key];
+  if (o && (o.fee != null || o.freeOver != null)) return o;
+  return s.ship || null;
+}
+
+function compute(x) {
+  const s = DATA.stores.find((z) => z.key === x.s);
+  const n = state.qty;
+  const sub = x.p * n;
+  const cfg = s && shipCfg(s);
+  let ship = null;
+  if (cfg && cfg.fee != null) ship = cfg.freeOver != null && sub >= cfg.freeOver ? 0 : cfg.fee;
+  const delivered = sub + (ship || 0);
+  const kg = x.kg ? x.kg * n : null;
+  return { sub, ship, delivered, dpk: kg ? delivered / kg : null, pk: x.pk, off: x.cp ? 1 - x.p / x.cp : 0 };
+}
+
+function filtered() {
+  const q = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const x of DATA.items) {
+    if (state.mats.size && !state.mats.has(x.m)) continue;
+    if (state.stores.size && !state.stores.has(x.s)) continue;
+    if (state.instock && !x.a) continue;
+    if (state.norefill && x.r) continue;
+    if (!state.unk && !x.kg) continue;
+    if (state.dia && x.d && String(x.d) !== state.dia) continue;
+    if (state.fin && !x.f.includes(state.fin)) continue;
+    if (q.length) {
+      const hay = (x.t + ' ' + x.v + ' ' + x.c + ' ' + x.m + ' ' + x.f.join(' ')).toLowerCase();
+      if (!q.every((w) => hay.includes(w))) continue;
+    }
+    out.push({ x, c: compute(x) });
+  }
+  const key = state.sort;
+  out.sort((a, b) => {
+    if (key === 'off') return b.c.off - a.c.off;
+    if (key === 'price') return a.c.sub - b.c.sub;
+    const av = key === 'pk' ? a.c.pk : a.c.dpk, bv = key === 'pk' ? b.c.pk : b.c.dpk;
+    return (av ?? 1e9) - (bv ?? 1e9);
+  });
+  return out;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function card({ x, c }) {
+  const a = el('a', 'card' + (x.a ? '' : ' oos'));
+  a.href = x.u; a.target = '_blank'; a.rel = 'noopener';
+
+  const img = el('img', 'thumb');
+  img.loading = 'lazy'; img.alt = ''; img.width = 56; img.height = 56;
+  if (x.i) img.src = x.i; else img.style.visibility = 'hidden';
+  img.onerror = () => { img.style.visibility = 'hidden'; };
+  a.append(img);
+
+  const mid = el('div', 'main');
+  mid.append(el('div', 't', x.t));
+  const bits = [x.v && x.v !== x.c ? x.v : '', x.c].filter(Boolean);
+  const sizeTxt = x.kg ? (x.kg >= 1 ? x.kg + ' kg' : Math.round(x.kg * 1000) + ' g') + (x.e ? ' (est.)' : '') : 'weight unknown';
+  mid.append(el('div', 'meta', [...bits, sizeTxt, x.d ? x.d + ' mm' : ''].filter(Boolean).join(' · ')));
+  const tags = el('div', 'tags');
+  const s = DATA.stores.find((z) => z.key === x.s);
+  tags.append(el('span', 'tag store', s ? s.name : x.s));
+  tags.append(el('span', 'tag', x.m));
+  x.f.slice(0, 3).forEach((f) => tags.append(el('span', 'tag', f)));
+  if (x.r) tags.append(el('span', 'tag refill', 'Refill'));
+  if (c.off >= 0.05) tags.append(el('span', 'tag off', Math.round(c.off * 100) + '% off'));
+  if (!x.a) tags.append(el('span', 'tag out', 'Out of stock'));
+  a.append(mid);
+
+  const right = el('div', 'price');
+  const big = el('div', 'pk');
+  const v = state.sort === 'pk' ? c.pk : c.dpk;
+  if (v != null) { big.append(document.createTextNode(money(v))); const sm = el('small', null, '/kg'); big.append(sm); }
+  else big.append(el('small', null, 'no $/kg'));
+  right.append(big);
+  const pp = el('div', 'pp');
+  if (state.qty > 1) pp.textContent = state.qty + ' × ' + money(x.p) + ' = ' + money(c.sub);
+  else { pp.textContent = money(x.p); if (x.cp) { pp.append(' '); pp.append(el('s', null, money(x.cp))); } }
+  right.append(pp);
+  const ship = el('div', 'pp');
+  ship.textContent = c.ship == null ? '+ shipping' : c.ship === 0 ? 'free shipping' : '+ ' + money(c.ship) + ' shipping';
+  right.append(ship);
+  a.append(right);
+  a.append(tags);
+  return a;
+}
+
+function render() {
+  const list = filtered();
+  const box = $('list');
+  box.replaceChildren();
+  const slice = list.slice(0, shown);
+  const frag = document.createDocumentFragment();
+  slice.forEach((r) => frag.append(card(r)));
+  box.append(frag);
+  if (!list.length) box.append(el('div', 'empty', 'No matches. Try clearing a filter.'));
+  $('count').textContent = list.length ? 'Showing ' + slice.length + ' of ' + list.length + ' listings' : '';
+  $('more').hidden = slice.length >= list.length;
+}
+
+function chips(id, values, set, label) {
+  const box = $(id);
+  box.replaceChildren();
+  const all = el('button', 'chip', 'All');
+  all.setAttribute('aria-pressed', set.size === 0);
+  all.onclick = () => { set.clear(); chips(id, values, set, label); shown = PAGE; render(); };
+  box.append(all);
+  values.forEach(([val, text]) => {
+    const b = el('button', 'chip', text);
+    b.setAttribute('aria-pressed', set.has(val));
+    b.onclick = () => { set.has(val) ? set.delete(val) : set.add(val); chips(id, values, set, label); shown = PAGE; render(); };
+    box.append(b);
+  });
+}
+
+function buildShipUI() {
+  const box = $('ship');
+  box.replaceChildren();
+  DATA.stores.forEach((s) => {
+    const cfg = shipCfg(s) || {};
+    const wrap = el('div');
+    wrap.append(el('div', 'label', s.name));
+    const g = el('div', 'grid2');
+    const mk = (labelTxt, key, val) => {
+      const d = el('div');
+      const l = el('label', null, labelTxt);
+      const i = document.createElement('input');
+      i.type = 'number'; i.inputMode = 'decimal'; i.step = '0.01'; i.min = '0'; i.placeholder = 'unknown';
+      if (val != null) i.value = val;
+      i.addEventListener('input', () => {
+        const cur = state.ship[s.key] || { fee: cfg.fee ?? null, freeOver: cfg.freeOver ?? null };
+        cur[key] = i.value === '' ? null : parseFloat(i.value);
+        state.ship[s.key] = cur;
+        store.set('ship', state.ship);
+        banner(); render();
+      });
+      d.append(l, i);
+      return d;
+    };
+    g.append(mk('Shipping fee ($)', 'fee', cfg.fee), mk('Free over ($)', 'freeOver', cfg.freeOver));
+    wrap.append(g);
+    box.append(wrap);
+  });
+}
+
+function banner() {
+  const box = $('status');
+  box.replaceChildren();
+  const bad = DATA.stores.filter((s) => !s.ok);
+  bad.forEach((s) => box.append(el('div', 'banner bad', s.name + ' failed its last scan (' + (s.error || 'unknown error') + '). Showing older prices from ' + ago(s.scannedAt) + '.')));
+  const stale = DATA.stores.filter((s) => s.ok && s.scannedAt && Date.now() - new Date(s.scannedAt) > 36 * 36e5);
+  stale.forEach((s) => box.append(el('div', 'banner', s.name + ' prices are ' + ago(s.scannedAt) + ' old.')));
+  const unk = DATA.stores.filter((s) => { const c = shipCfg(s); return !c || c.fee == null; });
+  if (unk.length) box.append(el('div', 'banner', 'Shipping for ' + unk.map((s) => s.name).join(' and ') + ' is not set, so its delivered price excludes shipping. Add it under settings.'));
+  const upd = DATA.stores.map((s) => s.name + ' ' + ago(s.scannedAt)).join(' · ');
+  $('fxnote').textContent = 'Last checked: ' + upd;
+}
+
+function init() {
+  const mats = {}; const fins = {};
+  DATA.items.forEach((x) => { mats[x.m] = (mats[x.m] || 0) + 1; x.f.forEach((f) => (fins[f] = (fins[f] || 0) + 1)); });
+  const matList = Object.entries(mats).sort((a, b) => b[1] - a[1]).map(([m]) => [m, m]);
+  chips('mats', matList, state.mats);
+  chips('stores', DATA.stores.map((s) => [s.key, s.name]), state.stores);
+  const fin = $('fin');
+  Object.entries(fins).sort((a, b) => b[1] - a[1]).forEach(([f]) => { const o = el('option', null, f); o.value = f; fin.append(o); });
+
+  $('sort').value = state.sort; $('qty').value = String(state.qty); $('dia').value = state.dia;
+  $('instock').checked = state.instock; $('norefill').checked = state.norefill; $('unk').checked = state.unk;
+
+  $('q').addEventListener('input', (e) => { state.q = e.target.value; shown = PAGE; render(); });
+  $('sort').onchange = (e) => { state.sort = e.target.value; store.set('sort', state.sort); render(); };
+  $('qty').onchange = (e) => { state.qty = +e.target.value; store.set('qty', state.qty); render(); };
+  $('dia').onchange = (e) => { state.dia = e.target.value; store.set('dia', state.dia); shown = PAGE; render(); };
+  $('fin').onchange = (e) => { state.fin = e.target.value; shown = PAGE; render(); };
+  $('instock').onchange = (e) => { state.instock = e.target.checked; store.set('instock', state.instock); shown = PAGE; render(); };
+  $('norefill').onchange = (e) => { state.norefill = e.target.checked; store.set('norefill', state.norefill); shown = PAGE; render(); };
+  $('unk').onchange = (e) => { state.unk = e.target.checked; store.set('unk', state.unk); shown = PAGE; render(); };
+  $('more').onclick = () => { shown += PAGE; render(); };
+
+  buildShipUI(); banner(); render();
+}
+
+load().then(init).catch((e) => {
+  $('status').append(el('div', 'banner bad', 'Could not load prices (' + e.message + '). Pull down to retry in a minute.'));
+});
+</script>
+</body>
+</html>

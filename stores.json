@@ -1,0 +1,18 @@
+[
+  {
+    "key": "siddament",
+    "name": "Siddament",
+    "base": "https://siddament.com.au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "elegoo-au",
+    "name": "ELEGOO AU",
+    "base": "https://au.elegoo.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": { "fee": 7, "freeOver": 70 }
+  }
+]
