@@ -1,0 +1,22 @@
+name: probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node probe.mjs
+      - run: |
+          git config user.name "filaoz-bot"
+          git config user.email "filaoz-bot@users.noreply.github.com"
+          git add probe-out.json
+          git commit -m "Store probe results" || true
+          git pull --rebase origin main
+          git push
