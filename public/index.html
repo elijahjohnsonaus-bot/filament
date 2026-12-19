@@ -253,6 +253,7 @@ function card({ x, c }) {
   tags.append(el('span', 'tag store', s ? s.name : x.s));
   tags.append(el('span', 'tag', x.m));
   x.f.slice(0, 3).forEach((f) => tags.append(el('span', 'tag', f)));
+  if (x.x) tags.append(el('span', 'tag out', 'Unverified'));
   if (x.r) tags.append(el('span', 'tag refill', 'Refill'));
   if (c.off >= 0.05) tags.append(el('span', 'tag off', Math.round(c.off * 100) + '% off'));
   if (!x.a) tags.append(el('span', 'tag out', 'Out of stock'));
@@ -361,6 +362,8 @@ function banner() {
   stale.forEach((s) => box.append(el('div', 'banner', s.name + ' prices are ' + ago(s.scannedAt) + ' old.')));
   const unk = DATA.stores.filter((s) => { const c = shipCfg(s); return !(s.ship && s.ship.perItem) && (!c || c.fee == null); });
   if (unk.length) box.append(el('div', 'banner', 'Shipping for ' + unk.map((s) => s.name).join(' and ') + ' is not set, so its delivered price excludes shipping. Add it under settings.'));
+  const unv = DATA.stores.filter((s) => s.unverified);
+  if (unv.length) box.append(el('div', 'banner', unv.map((s) => s.name).join(', ') + ' prices are read from the listing pages by an agent, so check the price on the page before you buy.'));
   const upd = DATA.stores.map((s) => s.name + ' ' + ago(s.scannedAt)).join(' · ');
   $('fxnote').textContent = 'Last checked: ' + upd;
 }

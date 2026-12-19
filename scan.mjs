@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fetchEbay, normaliseEbay } from './ebay.mjs';
 import { fetchShopify, normaliseProduct, checkShopCurrency } from './lib.mjs';
+import { buildMarket } from './market.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -74,6 +75,18 @@ for (const store of stores) {
     const oldMeta = previous.stores.find((s) => s.key === store.key);
     items.push(...old);
     meta.push({ ...info, scannedAt: oldMeta?.scannedAt || null, ok: false, count: old.length, error: err.message });
+  }
+}
+
+// Listings from the outside agent (Claude Duet), checked row by row.
+if (existsSync(opt('--market', 'market.json'))) {
+  try {
+    const m = buildMarket(JSON.parse(await readFile(opt('--market', 'market.json'), 'utf8')));
+    items.push(...m.items);
+    meta.push(...m.meta);
+    console.log(`market.json: kept ${m.items.length}, rejected ${JSON.stringify(m.rejected)}`);
+  } catch (err) {
+    console.error('market.json ignored: ' + err.message);
   }
 }
 

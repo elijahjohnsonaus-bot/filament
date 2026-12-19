@@ -4,6 +4,8 @@ on:
     # 12:17 and 00:17 Sydney time (summer) = 01:17 and 13:17 UTC
     - cron: '17 1,13 * * *'
   workflow_dispatch:
+  push:
+    paths: ['market.json']
 
 permissions:
   contents: write
