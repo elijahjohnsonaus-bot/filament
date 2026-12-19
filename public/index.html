@@ -73,7 +73,7 @@ a{color:var(--acc)}
 <body>
 <div class="wrap">
   <h1>Fila<span>Oz</span></h1>
-  <p class="sub">Filament prices per kg, delivered to you in Oak Flats.</p>
+  <p class="sub">Filament prices per kg from Australian stores.</p>
 
   <input id="q" type="search" placeholder="Search filament or colour" autocomplete="off" enterkeyhint="search">
 
@@ -87,27 +87,19 @@ a{color:var(--acc)}
     <div class="grid2">
       <div><label for="sort">Sort by</label>
         <select id="sort">
-          <option value="dpk">Delivered $/kg</option>
           <option value="pk">Price $/kg</option>
           <option value="price">Pack price</option>
           <option value="off">Biggest discount</option>
         </select></div>
-      <div><label for="qty">Buying how many</label>
-        <select id="qty"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
       <div><label for="dia">Diameter</label>
         <select id="dia"><option value="1.75">1.75 mm</option><option value="">Any</option><option value="2.85">2.85 mm</option></select></div>
       <div><label for="fin">Finish</label>
         <select id="fin"><option value="">Any</option></select></div>
-      <div><label for="pack">Pack size</label>
-        <select id="pack"><option value="">Any</option><option value="single">Up to 1.5 kg</option><option value="multi">2 to 5 kg</option><option value="bulk">5 kg and up</option></select></div>
     </div>
     <label class="toggle"><input type="checkbox" id="instock" checked> In stock only</label>
     <label class="toggle"><input type="checkbox" id="norefill"> Hide refills (no spool)</label>
     <label class="toggle"><input type="checkbox" id="unk"> Include listings with unknown weight</label>
 
-    <div class="label">Shipping to 2527</div>
-    <p class="note">Delivered price adds shipping to the whole order. Leave blank if you don't know it yet.</p>
-    <div id="ship"></div>
     <p class="note" id="fxnote"></p>
   </details>
 
@@ -120,7 +112,7 @@ a{color:var(--acc)}
 
   <footer>
     Prices are scanned twice a day from each store's public product feed, so check the final price and stock at the store.
-    Delivered prices use the shipping numbers above and exclude coupons and account discounts.
+    Prices exclude shipping, coupons and account discounts.
     "Est." weight means the pack size was inferred from the shipping weight. Not affiliated with any store or brand.
   </footer>
 </div>
@@ -142,15 +134,13 @@ const state = {
   q: '',
   mats: new Set(),
   stores: new Set(),
-  sort: store.get('sort', 'dpk'),
-  qty: store.get('qty', 1),
+  sort: ['pk', 'price', 'off'].includes(store.get('sort', 'pk')) ? store.get('sort', 'pk') : 'pk',
   dia: store.get('dia', '1.75'),
   fin: '',
-  pack: store.get('pack', 'single'),
+  pack: '', // always any pack size
   instock: store.get('instock', true),
   norefill: store.get('norefill', false),
   unk: store.get('unk', false),
-  ship: store.get('ship', {}), // { storeKey: {fee, freeOver} } overrides
 };
 
 const money = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
@@ -175,23 +165,8 @@ async function load() {
   throw lastErr;
 }
 
-function shipCfg(s) {
-  const o = state.ship[s.key];
-  if (o && (o.fee != null || o.freeOver != null)) return o;
-  return s.ship || null;
-}
-
 function compute(x) {
-  const s = DATA.stores.find((z) => z.key === x.s);
-  const n = state.qty;
-  const sub = x.p * n;
-  const cfg = s && shipCfg(s);
-  let ship = null;
-  if (x.sh != null) ship = x.sh * n;
-  else if (cfg && cfg.fee != null) ship = cfg.freeOver != null && sub >= cfg.freeOver ? 0 : cfg.fee;
-  const delivered = sub + (ship || 0);
-  const kg = x.kg ? x.kg * n : null;
-  return { sub, ship, delivered, dpk: kg ? delivered / kg : null, pk: x.pk, off: x.cp ? 1 - x.p / x.cp : 0 };
+  return { sub: x.p, pk: x.pk, off: x.cp ? 1 - x.p / x.cp : 0 };
 }
 
 function filtered() {
@@ -220,8 +195,7 @@ function filtered() {
   out.sort((a, b) => {
     if (key === 'off') return b.c.off - a.c.off;
     if (key === 'price') return a.c.sub - b.c.sub;
-    const av = key === 'pk' ? a.c.pk : a.c.dpk, bv = key === 'pk' ? b.c.pk : b.c.dpk;
-    return (av ?? 1e9) - (bv ?? 1e9);
+    return (a.c.pk ?? 1e9) - (b.c.pk ?? 1e9);
   });
   return out;
 }
@@ -261,17 +235,13 @@ function card({ x, c }) {
 
   const right = el('div', 'price');
   const big = el('div', 'pk');
-  const v = state.sort === 'pk' ? c.pk : c.dpk;
+  const v = c.pk;
   if (v != null) { big.append(document.createTextNode(money(v))); const sm = el('small', null, '/kg'); big.append(sm); }
   else big.append(el('small', null, 'no $/kg'));
   right.append(big);
   const pp = el('div', 'pp');
-  if (state.qty > 1) pp.textContent = state.qty + ' × ' + money(x.p) + ' = ' + money(c.sub);
-  else { pp.textContent = money(x.p); if (x.cp) { pp.append(' '); pp.append(el('s', null, money(x.cp))); } }
+  pp.textContent = money(x.p); if (x.cp) { pp.append(' '); pp.append(el('s', null, money(x.cp))); }
   right.append(pp);
-  const ship = el('div', 'pp');
-  ship.textContent = c.ship == null ? '+ shipping' : c.ship === 0 ? 'free shipping' : '+ ' + money(c.ship) + ' shipping';
-  right.append(ship);
   a.append(right);
   a.append(tags);
   return a;
@@ -322,37 +292,6 @@ function chips(id, values, set, label) {
   });
 }
 
-function buildShipUI() {
-  const box = $('ship');
-  box.replaceChildren();
-  DATA.stores.forEach((s) => {
-    if (s.ship && s.ship.perItem) return;
-    const cfg = shipCfg(s) || {};
-    const wrap = el('div');
-    wrap.append(el('div', 'label', s.name));
-    const g = el('div', 'grid2');
-    const mk = (labelTxt, key, val) => {
-      const d = el('div');
-      const l = el('label', null, labelTxt);
-      const i = document.createElement('input');
-      i.type = 'number'; i.inputMode = 'decimal'; i.step = '0.01'; i.min = '0'; i.placeholder = 'unknown';
-      if (val != null) i.value = val;
-      i.addEventListener('input', () => {
-        const cur = state.ship[s.key] || { fee: cfg.fee ?? null, freeOver: cfg.freeOver ?? null };
-        cur[key] = i.value === '' ? null : parseFloat(i.value);
-        state.ship[s.key] = cur;
-        store.set('ship', state.ship);
-        banner(); render();
-      });
-      d.append(l, i);
-      return d;
-    };
-    g.append(mk('Shipping fee ($)', 'fee', cfg.fee), mk('Free over ($)', 'freeOver', cfg.freeOver));
-    wrap.append(g);
-    box.append(wrap);
-  });
-}
-
 function banner() {
   const box = $('status');
   box.replaceChildren();
@@ -360,8 +299,6 @@ function banner() {
   bad.forEach((s) => box.append(el('div', 'banner bad', s.name + ' failed its last scan (' + (s.error || 'unknown error') + '). Showing older prices from ' + ago(s.scannedAt) + '.')));
   const stale = DATA.stores.filter((s) => s.ok && s.scannedAt && Date.now() - new Date(s.scannedAt) > 36 * 36e5);
   stale.forEach((s) => box.append(el('div', 'banner', s.name + ' prices are ' + ago(s.scannedAt) + ' old.')));
-  const unk = DATA.stores.filter((s) => { const c = shipCfg(s); return !(s.ship && s.ship.perItem) && (!c || c.fee == null); });
-  if (unk.length) box.append(el('div', 'banner', 'Shipping for ' + unk.map((s) => s.name).join(' and ') + ' is not set, so its delivered price excludes shipping. Add it under settings.'));
   const unv = DATA.stores.filter((s) => s.unverified);
   if (unv.length) box.append(el('div', 'banner', unv.map((s) => s.name).join(', ') + ' prices are read from the listing pages by an agent, so check the price on the page before you buy.'));
   const upd = DATA.stores.map((s) => s.name + ' ' + ago(s.scannedAt)).join(' · ');
@@ -377,21 +314,19 @@ function init() {
   const fin = $('fin');
   Object.entries(fins).sort((a, b) => b[1] - a[1]).forEach(([f]) => { const o = el('option', null, f); o.value = f; fin.append(o); });
 
-  $('sort').value = state.sort; $('pack').value = state.pack; $('qty').value = String(state.qty); $('dia').value = state.dia;
+  $('sort').value = state.sort; $('dia').value = state.dia;
   $('instock').checked = state.instock; $('norefill').checked = state.norefill; $('unk').checked = state.unk;
 
   $('q').addEventListener('input', (e) => { state.q = e.target.value; shown = PAGE; render(); });
   $('sort').onchange = (e) => { state.sort = e.target.value; store.set('sort', state.sort); render(); };
-  $('qty').onchange = (e) => { state.qty = +e.target.value; store.set('qty', state.qty); render(); };
   $('dia').onchange = (e) => { state.dia = e.target.value; store.set('dia', state.dia); shown = PAGE; render(); };
-  $('pack').onchange = (e) => { state.pack = e.target.value; store.set('pack', state.pack); shown = PAGE; render(); };
   $('fin').onchange = (e) => { state.fin = e.target.value; shown = PAGE; render(); };
   $('instock').onchange = (e) => { state.instock = e.target.checked; store.set('instock', state.instock); shown = PAGE; render(); };
   $('norefill').onchange = (e) => { state.norefill = e.target.checked; store.set('norefill', state.norefill); shown = PAGE; render(); };
   $('unk').onchange = (e) => { state.unk = e.target.checked; store.set('unk', state.unk); shown = PAGE; render(); };
   $('more').onclick = () => { shown += PAGE; render(); };
 
-  buildShipUI(); banner(); render();
+  banner(); render();
 }
 
 load().then(init).catch((e) => {
