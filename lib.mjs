@@ -1,7 +1,7 @@
 // Turns Shopify product feeds into one flat list of filament listings.
 
 const ALWAYS_REJECT =
-  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?)\b/i;
+  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen)\b/i;
 const MATERIAL_WORDS =
@@ -100,7 +100,12 @@ export function normaliseProduct(store, p) {
   const typedFilament = /filament/i.test(type);
   if (ALWAYS_REJECT.test(title) || ALWAYS_REJECT.test(type)) return [];
   if (!typedFilament && SOFT_REJECT.test(title)) return [];
-  const looksFilament = /filament/i.test(type + ' ' + tags) || /filament/i.test(title) || MATERIAL_WORDS.test(title);
+  const looksFilament =
+    typedFilament ||
+    /filament/i.test(tags) ||
+    /filament/i.test(title) ||
+    (MATERIAL_WORDS.test(title) && /(1\.75|2\.85|\d\s?kg|\bspool|\broll|-(CF|GF)\b)/i.test(title)) ||
+    /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(-\w+)*\b/i.test(title);
   if (!looksFilament) return [];
   if (/printer/i.test(type) && !/filament/i.test(type)) return [];
 

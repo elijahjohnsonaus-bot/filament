@@ -94,6 +94,8 @@ a{color:var(--acc)}
         <select id="dia"><option value="1.75">1.75 mm</option><option value="">Any</option><option value="2.85">2.85 mm</option></select></div>
       <div><label for="fin">Finish</label>
         <select id="fin"><option value="">Any</option></select></div>
+      <div><label for="pack">Pack size</label>
+        <select id="pack"><option value="">Any</option><option value="single">Up to 1.5 kg</option><option value="multi">2 to 5 kg</option><option value="bulk">5 kg and up</option></select></div>
     </div>
     <label class="toggle"><input type="checkbox" id="instock" checked> In stock only</label>
     <label class="toggle"><input type="checkbox" id="norefill"> Hide refills (no spool)</label>
@@ -138,6 +140,7 @@ const state = {
   qty: store.get('qty', 1),
   dia: store.get('dia', '1.75'),
   fin: '',
+  pack: store.get('pack', ''),
   instock: store.get('instock', true),
   norefill: store.get('norefill', false),
   unk: store.get('unk', false),
@@ -195,6 +198,11 @@ function filtered() {
     if (!state.unk && !x.kg) continue;
     if (state.dia && x.d && String(x.d) !== state.dia) continue;
     if (state.fin && !x.f.includes(state.fin)) continue;
+    if (state.pack && x.kg) {
+      if (state.pack === 'single' && x.kg > 1.5) continue;
+      if (state.pack === 'multi' && (x.kg < 2 || x.kg > 5)) continue;
+      if (state.pack === 'bulk' && x.kg < 5) continue;
+    }
     if (q.length) {
       const hay = (x.t + ' ' + x.v + ' ' + x.c + ' ' + x.m + ' ' + x.f.join(' ')).toLowerCase();
       if (!q.every((w) => hay.includes(w))) continue;
@@ -231,7 +239,7 @@ function card({ x, c }) {
   const mid = el('div', 'main');
   mid.append(el('div', 't', x.t));
   const bits = [x.v && x.v !== x.c ? x.v : '', x.c].filter(Boolean);
-  const sizeTxt = x.kg ? (x.kg >= 1 ? x.kg + ' kg' : Math.round(x.kg * 1000) + ' g') + (x.e ? ' (est.)' : '') : 'weight unknown';
+  const sizeTxt = x.kg ? (x.kg >= 1 ? x.kg + ' kg' : Math.round(x.kg * 1000) + ' g') + (x.e && x.kg !== 1 ? ' (est.)' : '') : 'weight unknown';
   mid.append(el('div', 'meta', [...bits, sizeTxt, x.d ? x.d + ' mm' : ''].filter(Boolean).join(' · ')));
   const tags = el('div', 'tags');
   const s = DATA.stores.find((z) => z.key === x.s);
@@ -341,13 +349,14 @@ function init() {
   const fin = $('fin');
   Object.entries(fins).sort((a, b) => b[1] - a[1]).forEach(([f]) => { const o = el('option', null, f); o.value = f; fin.append(o); });
 
-  $('sort').value = state.sort; $('qty').value = String(state.qty); $('dia').value = state.dia;
+  $('sort').value = state.sort; $('pack').value = state.pack; $('qty').value = String(state.qty); $('dia').value = state.dia;
   $('instock').checked = state.instock; $('norefill').checked = state.norefill; $('unk').checked = state.unk;
 
   $('q').addEventListener('input', (e) => { state.q = e.target.value; shown = PAGE; render(); });
   $('sort').onchange = (e) => { state.sort = e.target.value; store.set('sort', state.sort); render(); };
   $('qty').onchange = (e) => { state.qty = +e.target.value; store.set('qty', state.qty); render(); };
   $('dia').onchange = (e) => { state.dia = e.target.value; store.set('dia', state.dia); shown = PAGE; render(); };
+  $('pack').onchange = (e) => { state.pack = e.target.value; store.set('pack', state.pack); shown = PAGE; render(); };
   $('fin').onchange = (e) => { state.fin = e.target.value; shown = PAGE; render(); };
   $('instock').onchange = (e) => { state.instock = e.target.checked; store.set('instock', state.instock); shown = PAGE; render(); };
   $('norefill').onchange = (e) => { state.norefill = e.target.checked; store.set('norefill', state.norefill); shown = PAGE; render(); };
