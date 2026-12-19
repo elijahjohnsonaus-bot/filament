@@ -2,7 +2,7 @@
 // Usage: node scan.mjs [--fixtures fixtures] [--out data.json]
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { fetchShopify, normaliseProduct } from './lib.mjs';
+import { fetchShopify, normaliseProduct, checkShopCurrency } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -33,7 +33,11 @@ for (const store of stores) {
     console.log(`Scanning ${store.name}`);
     let products;
     if (fixturesDir) products = JSON.parse(await readFile(`${fixturesDir}/${store.key}.json`, 'utf8')).products;
-    else products = await fetchShopify(store);
+    else {
+      const cur = await checkShopCurrency(store);
+      console.log(`  currency ${cur}`);
+      products = await fetchShopify(store);
+    }
     const fx = await rateToAud(store.currency);
     let list = products.flatMap((p) => normaliseProduct(store, p));
     if (fx !== 1) {

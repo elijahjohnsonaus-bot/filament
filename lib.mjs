@@ -152,14 +152,34 @@ export function normaliseProduct(store, p) {
   return out;
 }
 
+// Shopify Markets prices by visitor location, and GitHub's runners are in the US,
+// so ask for the Australian market explicitly.
+export function shopHeaders(store) {
+  return {
+    'user-agent': 'FilaOz/1.0 (personal price comparison; +https://github.com/elijahjohnsonaus-bot/filament)',
+    accept: 'application/json',
+    'accept-language': 'en-AU,en;q=0.8',
+    cookie: 'localization=AU; cart_currency=AUD',
+  };
+}
+
+// Refuse a feed that is not priced in the store's expected currency.
+export async function checkShopCurrency(store, fetchImpl = fetch) {
+  const res = await fetchImpl(`${store.base}/cart.js?country=${store.country || 'AU'}`, { headers: shopHeaders(store) });
+  if (!res.ok) throw new Error(`currency check HTTP ${res.status}`);
+  const j = await res.json();
+  if (j.currency && j.currency !== store.currency) throw new Error(`store is pricing in ${j.currency}, expected ${store.currency}`);
+  return j.currency;
+}
+
 export async function fetchShopify(store, { fetchImpl = fetch, maxPages = 30, log = console.log } = {}) {
   const products = [];
   for (let page = 1; page <= maxPages; page++) {
-    const url = `${store.base}/products.json?limit=250&page=${page}`;
+    const url = `${store.base}/products.json?limit=250&page=${page}&country=${store.country || 'AU'}`;
     let res;
     for (let attempt = 0; attempt < 4; attempt++) {
       res = await fetchImpl(url, {
-        headers: { 'user-agent': 'FilaOz/1.0 (personal price comparison; +https://github.com/elijahjohnsonaus-bot/filament)', accept: 'application/json' },
+        headers: shopHeaders(),
       });
       if (res.status !== 429 && res.status < 500) break;
       await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
