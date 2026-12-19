@@ -70,7 +70,7 @@ export function parseMaterial(text) {
   else if (/\bPETG\b/i.test(text)) base = 'PETG';
   else if (/\bASA\b/i.test(text)) base = 'ASA';
   else if (/\bABS\b/i.test(text)) base = 'ABS';
-  else if (/\bTPU\b|\bTPE\b|flexible/i.test(text)) base = 'TPU';
+  else if (/\bTPU\b|\bTPE\b/i.test(text) || (/flexible/i.test(text) && !/\bPLA\b/i.test(text))) base = 'TPU';
   else if (/\bPA[0-9]*\b|nylon|PAHT/i.test(text)) base = 'Nylon';
   else if (/\bPC\b|polycarbonate/i.test(text)) base = 'PC';
   else if (/\bPVA\b/i.test(text)) base = 'PVA';
@@ -131,9 +131,14 @@ export function normaliseProduct(store, p) {
     if (!isFinite(price) || price <= 0) continue;
     const vt = v.title && v.title !== 'Default Title' ? v.title.replace(/^#/, '') : '';
     if (NOT_BUYABLE.test(`${title} ${vt}`)) continue;
+    // Ship-to variants for other regions duplicate the same spool.
+    if (/\/\s*(?:Europe|EU|UK|Canada)\s*$/i.test(vt)) continue;
     const text = `${title} ${vt} ${tags}`;
     const w = parseWeight([vt, title, v.sku], v.grams);
-    const mat = parseMaterial(`${head} ${vt}`);
+    // Base material comes from the title; tags are unreliable (SainSmart tags PLA as PETG).
+    const mTitle = parseMaterial(`${title} ${vt}`);
+    const mAll = parseMaterial(`${head} ${vt}`);
+    const mat = { base: mTitle.base !== 'Other' ? mTitle.base : mAll.base, finish: mAll.finish };
     let colour = '';
     if (colourOpt) {
       const idx = colourOpt.position;
