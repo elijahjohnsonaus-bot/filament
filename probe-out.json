@@ -1,0 +1,210 @@
+[
+ {
+  "base": "https://kingroon.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 233,
+  "filamentItems": 1152,
+  "sample": [
+   "KINGROON HS-PETG Filament | 10kg | 14.99 | 1.5/kg",
+   "KINGROON HS-PETG Filament | 10kg | 14.99 | 1.5/kg",
+   "KINGROON Refill PLA Filament | 10kg | 86.99 | 8.7/kg"
+  ]
+ },
+ {
+  "base": "https://store.anycubic.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 250,
+  "filamentItems": 2780,
+  "sample": [
+   "PETG Refill 10-100kg Deals | 100kg | 854.96 | 8.55/kg",
+   "PETG Refill 10-100kg Deals | 100kg | 854.96 | 8.55/kg",
+   "PETG Refill 10-100kg Deals | 100kg | 854.96 | 8.55/kg"
+  ]
+ },
+ {
+  "base": "https://www.sunlu.com",
+  "cartStatus": 404,
+  "productsStatus": 404
+ },
+ {
+  "base": "https://overture3d.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 45,
+  "filamentItems": 0,
+  "sample": []
+ },
+ {
+  "base": "https://www.protopasta.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 190,
+  "filamentItems": 3,
+  "sample": []
+ },
+ {
+  "base": "https://colorfabb.com",
+  "cartStatus": 404,
+  "productsStatus": 404
+ },
+ {
+  "base": "https://3dxtech.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 144,
+  "filamentItems": 269,
+  "sample": [
+   "Glitter PLA | 0.75kg | 8.09 | 10.79/kg",
+   "Glitter PLA | 0.75kg | 8.09 | 10.79/kg",
+   "Satin PLA | 0.75kg | 8.09 | 10.79/kg"
+  ]
+ },
+ {
+  "base": "https://www.geeetech.com",
+  "cartStatus": 200,
+  "currency": "AUD",
+  "productsStatus": 200,
+  "firstPage": 66,
+  "filamentItems": 16,
+  "sample": [
+   "Christmas Special Bundle 5Rolls - Christmas Tree Color（PLA Red+Green+Yello+Brown+White） | 5kg | 68 | 13.6/kg",
+   "Christmas Special Bundle 5Rolls - Christmas Tree Color（PLA Silk Gold+Silver+Green+Copper+Black） | 5kg | 79 | 15.8/kg",
+   "GEEETECH HS-PLA High Speed Filament 1.75mm 1kg Neat Winding Fast Printing Spool | 1kg | 21 | 21/kg"
+  ]
+ },
+ {
+  "base": "https://www.eryone3d.com",
+  "cartStatus": 200,
+  "currency": "AUD",
+  "productsStatus": 200,
+  "firstPage": 191,
+  "filamentItems": 3359,
+  "sample": [
+   "(Bundle Sale)PETG High-Speed Translucent  Filament，1kg (MOQ:10 Rolls，Mixable) | 10kg | 23 | 2.3/kg",
+   "(Bundle Sale)PETG High-Speed Translucent  Filament，1kg (MOQ:10 Rolls，Mixable) | 10kg | 23 | 2.3/kg",
+   "(Bundle Sale)PETG High-Speed Translucent  Filament，1kg (MOQ:10 Rolls，Mixable) | 10kg | 23 | 2.3/kg"
+  ]
+ },
+ {
+  "base": "https://www.polymaker.com",
+  "cartStatus": 404,
+  "productsStatus": 403
+ },
+ {
+  "base": "https://store.creality.com/au",
+  "cartStatus": 404,
+  "productsStatus": 404
+ },
+ {
+  "base": "https://au.store.bambulab.com",
+  "cartStatus": 404,
+  "productsStatus": 404
+ },
+ {
+  "base": "https://www.aurarum.com.au",
+  "cartStatus": 500,
+  "productsStatus": 500
+ },
+ {
+  "base": "https://zextrude.com.au",
+  "error": "fetch failed"
+ },
+ {
+  "base": "https://www.prototyp3d.com.au",
+  "error": "fetch failed"
+ },
+ {
+  "base": "https://www.sainsmart.com",
+  "cartStatus": 200,
+  "currency": "AUD",
+  "productsStatus": 200,
+  "firstPage": 250,
+  "filamentItems": 109,
+  "sample": [
+   "TPU Filament 1.75mm, Upgrade 1KG (2.2 lbs) 95A Flexible TPU, ±0.05mm Accuracy, For FPV Drones | 1kg | 50 | 50/kg",
+   "TPU Filament 1.75mm, Upgrade 1KG (2.2 lbs) 95A Flexible TPU, ±0.05mm Accuracy, For FPV Drones | 1kg | 50 | 50/kg",
+   "TPU Filament 1.75mm, Upgrade 1KG (2.2 lbs) 95A Flexible TPU, ±0.05mm Accuracy, For FPV Drones | 1kg | 50 | 50/kg"
+  ]
+ },
+ {
+  "base": "https://www.voxelab3dp.com",
+  "error": "fetch failed"
+ },
+ {
+  "base": "https://elegoo.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 250,
+  "filamentItems": 444,
+  "sample": [
+   "Mini 250 g Filament Bundle | 4kg | 34.99 | 8.75/kg",
+   "Mini 250 g Filament Bundle | 4kg | 34.99 | 8.75/kg",
+   "Mini 250 g Filament Bundle | 4kg | 34.99 | 8.75/kg"
+  ]
+ },
+ {
+  "base": "https://www.flashforge.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 70,
+  "filamentItems": 171,
+  "sample": [
+   "Flashforge ABS Pro Filament | 1kg | 22.99 | 22.99/kg",
+   "Flashforge ABS Pro Filament | 1kg | 22.99 | 22.99/kg",
+   "Flashforge ABS Pro Filament | 1kg | 22.99 | 22.99/kg"
+  ]
+ },
+ {
+  "base": "https://www.printedsolid.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 250,
+  "filamentItems": 82,
+  "sample": [
+   "Filament guide set | 0.5kg | 3.69 | 7.38/kg",
+   "Prusament PLA Recycled 1.75mm 2kg | 2kg | 38.49 | 19.25/kg",
+   "Prusament PETG Signal White 2kg | 2kg | 48.99 | 24.5/kg"
+  ]
+ },
+ {
+  "base": "https://atomicfilament.com",
+  "cartStatus": 200,
+  "currency": "AUD",
+  "productsStatus": 200,
+  "firstPage": 250,
+  "filamentItems": 257,
+  "sample": [
+   "50g Sample Coil PETG - Cashmere Filament | 1kg | 6 | 6/kg",
+   "50g Sample Coil PCTG Neon Yellow UV Reactive Opaque PCTG PRO Filament | 1kg | 7 | 7/kg",
+   "50g Sample Coil PCTG - Bug Eyes Shade Shifting Filament | 1kg | 7 | 7/kg"
+  ]
+ },
+ {
+  "base": "https://jayo3d.com",
+  "cartStatus": 200,
+  "currency": "USD",
+  "productsStatus": 200,
+  "firstPage": 19,
+  "filamentItems": 0,
+  "sample": []
+ },
+ {
+  "base": "https://www.esun3d.com",
+  "cartStatus": 404,
+  "productsStatus": 404
+ },
+ {
+  "base": "https://polar-filament.com",
+  "error": "fetch failed"
+ }
+]
