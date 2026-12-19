@@ -64,5 +64,7 @@ For the 10 cheapest-per-kg listings on each site, open the product page and conf
 
 - Do not log in, buy anything, add to cart, message sellers or change any settings.
 - If a site shows a CAPTCHA, a robot check or an access-denied page, stop on that site, do not try to get around it, and carry on with the others. Say which site was blocked in your report.
-- Saving `market.json` to the repo is the only write this job does. Pushing straight to `main` is intended, no pull request needed.
+- Saving `market.json` to the repo is the only write this job does. Do not edit, add or delete any other file in the repo (no code, no settings, no data.json). Pushing straight to `main` is intended, no pull request needed.
+- If a listing is rejected by the repo's checks or looks like it should be accepted, do not change the checks. Leave the listing out and mention it in your report.
+- Many eBay and AliExpress listings have several colours or sizes at different prices. Record a listing only when its price and weight are the same for every option, or when you have opened the exact option and the link goes to it. Otherwise leave it out.
 - Finish with a short report: listings recorded per site, anything blocked, and the 5 cheapest per kg overall.
