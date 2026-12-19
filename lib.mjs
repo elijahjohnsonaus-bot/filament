@@ -1,7 +1,7 @@
 // Turns Shopify product feeds into one flat list of filament listings.
 
 const ALWAYS_REJECT =
-  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?)\b/i;
+  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?|dust shoe|chargers?|batter(?:y|ies)|heaters?|filadryer|cleaner|spindle)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen)\b/i;
 const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
@@ -135,6 +135,8 @@ export function normaliseProduct(store, p) {
     if (/\/\s*(?:Europe|EU|UK|Canada)\s*$/i.test(vt)) continue;
     const text = `${title} ${vt} ${tags}`;
     const w = parseWeight([vt, title, v.sku], v.grams);
+    // A weight guessed from shipping grams on a title that doesn't say filament is not a real spool.
+    if (w.est && !/filament/i.test(title)) continue;
     // Base material comes from the title; tags are unreliable (SainSmart tags PLA as PETG).
     const mTitle = parseMaterial(`${title} ${vt}`);
     const mAll = parseMaterial(`${head} ${vt}`);
