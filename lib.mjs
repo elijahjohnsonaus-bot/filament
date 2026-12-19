@@ -12,7 +12,12 @@ const MATERIAL_WORDS =
 const NOT_BUYABLE = /discontinued|\b(?:EU|US|UK|USA|CA|NZ)\s*(?:only|warehouse)\b|short spools?|\d+\s?%\s*min|flash sale product bundle|clearance lot|\bB[- ]?grade\b/i;
 
 // For marketplace listings that only have a title to go on.
-export function titleLooksFilament(title) {
+// Marketplace titles often say "3D Printer Filament" or "for 3D Printer"; those words describe
+// the filament, so drop them before the reject checks. A real printer title still says "printer".
+const PRINTER_PHRASE = /\b(?:for\s+)?(?:fdm\s+)?(?:3d\s+)?printers?\s+(?=filament\b)|\bfor\s+(?:fdm\s+)?(?:3d\s+)?printers?\b/gi;
+
+export function titleLooksFilament(rawTitle) {
+  const title = String(rawTitle || '').replace(PRINTER_PHRASE, ' ');
   if (ALWAYS_REJECT.test(title) || SOFT_REJECT.test(title) || NOT_BUYABLE.test(title)) return false;
   if (!(/filament/i.test(title) || MATERIAL_STRONG.test(title))) return false;
   if (/\bspools?\b/i.test(title) && !MATERIAL_STRONG.test(title) && !/\d\s?kg/i.test(title)) return false;
