@@ -1,7 +1,7 @@
 // Turns Shopify product feeds into one flat list of filament listings.
 
 const ALWAYS_REJECT =
-  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set)\b/i;
+  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen)\b/i;
 const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
@@ -109,6 +109,8 @@ export function normaliseProduct(store, p) {
     (MATERIAL_WORDS.test(title) && /(1\.75|2\.85|\d\s?kg|\bspool|\broll|-(CF|GF)\b)/i.test(title)) ||
     /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(-\w+)*\b/i.test(title);
   if (!looksFilament) return [];
+  // A bare spool (no material, no weight) is hardware, not filament.
+  if (/\bspools?\b/i.test(title) && !MATERIAL_STRONG.test(title) && !/\d\s?kg/i.test(title)) return [];
   if (/printer/i.test(type) && !/filament/i.test(type)) return [];
 
   const colourOpt = (p.options || []).find((o) => /colou?r/i.test(o.name));
