@@ -51,6 +51,30 @@
     "ship": null
   },
   {
+    "key": "atomicfilament",
+    "name": "Atomic Filament",
+    "base": "https://atomicfilament.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "sainsmart",
+    "name": "SainSmart",
+    "base": "https://www.sainsmart.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "geeetech",
+    "name": "Geeetech",
+    "base": "https://www.geeetech.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
     "key": "ebay-au",
     "name": "eBay AU",
     "type": "ebay",

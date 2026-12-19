@@ -1,7 +1,7 @@
 // Turns Shopify product feeds into one flat list of filament listings.
 
 const ALWAYS_REJECT =
-  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for)\b/i;
+  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|dry ?box|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen)\b/i;
 const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
@@ -30,7 +30,7 @@ export function parseWeight(texts, grams) {
     count = +m[3];
   } else if ((m = t.match(/(\d+(?:\.\d+)?)\s*kg\b/i))) {
     unit = +m[1];
-  } else if ((m = t.match(/\b(\d{3,4})\s*g\b/i))) {
+  } else if ((m = t.match(/\b(\d{2,4})\s*g\b/i))) {
     unit = +m[1] / 1000;
   }
 
