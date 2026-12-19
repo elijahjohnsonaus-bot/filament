@@ -1,0 +1,38 @@
+{
+  "updatedAt": "2026-12-19T10:25:00Z",
+  "listings": [
+    {
+      "store": "ebay-au-web",
+      "title": "Filament Works PLA+ Basic/Silk 3D Printer Filament 1KG with Spool Roll",
+      "url": "https://www.ebay.com.au/itm/127982972738",
+      "currency": "AUD",
+      "price": 8.92,
+      "kg": 1,
+      "shipping": null,
+      "seller": "filamentworks",
+      "checkedAt": "2026-12-19T10:18:10Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "Polymaker PolyLite PLA 3D Printer Filament Grey 2.85mm 1kg PA02018 Vacuum Sealed",
+      "url": "https://www.ebay.com.au/itm/128224692190",
+      "currency": "AUD",
+      "price": 17.44,
+      "kg": 1,
+      "shipping": null,
+      "seller": "dedokta42",
+      "checkedAt": "2026-12-19T10:18:40Z"
+    },
+    {
+      "store": "ebay-au-web",
+      "title": "GEEETECH Filament HS-PLA Yellow 1.75mm 1KG/Roll 3D Consumables For 3D Printer",
+      "url": "https://www.ebay.com.au/itm/237126158973",
+      "currency": "AUD",
+      "price": 18.99,
+      "kg": 1,
+      "shipping": null,
+      "seller": "friendly-arm",
+      "checkedAt": "2026-12-19T10:19:10Z"
+    }
+  ]
+}
