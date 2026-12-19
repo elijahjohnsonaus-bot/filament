@@ -135,8 +135,6 @@ export function normaliseProduct(store, p) {
     if (/\/\s*(?:Europe|EU|UK|Canada)\s*$/i.test(vt)) continue;
     const text = `${title} ${vt} ${tags}`;
     const w = parseWeight([vt, title, v.sku], v.grams);
-    // A weight guessed from shipping grams on a title that doesn't say filament is not a real spool.
-    if (w.est && !/filament/i.test(title)) continue;
     // Base material comes from the title; tags are unreliable (SainSmart tags PLA as PETG).
     const mTitle = parseMaterial(`${title} ${vt}`);
     const mAll = parseMaterial(`${head} ${vt}`);
