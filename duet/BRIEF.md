@@ -47,6 +47,7 @@ For the 10 cheapest-per-kg listings on each site, open the product page and conf
       "kg": 1,
       "shipping": 0,
       "seller": "optional seller name",
+      "option": "optional, only for one option of a multi-option listing, e.g. PETG / Black",
       "image": "optional https image url",
       "checkedAt": "2026-12-20T02:12:00Z"
     }
@@ -66,5 +67,13 @@ For the 10 cheapest-per-kg listings on each site, open the product page and conf
 - If a site shows a CAPTCHA, a robot check or an access-denied page, stop on that site, do not try to get around it, and carry on with the others. Say which site was blocked in your report.
 - Saving `market.json` to the repo is the only write this job does. Do not edit, add or delete any other file in the repo (no code, no settings, no data.json). Pushing straight to `main` is intended, no pull request needed.
 - If a listing is rejected by the repo's checks or looks like it should be accepted, do not change the checks. Leave the listing out and mention it in your report.
-- Many eBay and AliExpress listings have several colours or sizes at different prices. Record a listing only when its price and weight are the same for every option, or when you have opened the exact option and the link goes to it. Otherwise leave it out.
+- Many eBay and AliExpress listings have several colours, materials or sizes at different prices. If every option has the same price and weight, record the listing once with no `option`.
+- If the options have different prices, record one row per option you checked, each with its own `option`:
+  - On the item page, pick the option(s) in the page's drop-downs and read the single price the page then shows. Never use the low end of a price range ("AU $12.85 to AU $19.99") for a row.
+  - Write `option` as the choices you picked, in the page's own words, material first, joined by " / " (e.g. `PETG / Black`, `Silk PLA / Gold`). Always include the material when the title lists more than one, because the app takes the material from `option`.
+  - If the price is already a single figure after picking only the material (every colour of that material costs the same), one row for that material is enough: `option` is the material alone (e.g. `PETG`).
+  - If the chosen option has its own weight (e.g. "1.1KG"), put it in `option`. A title that lists several weights is rejected unless `option` names one.
+  - Skip options shown as out of stock, and options outside the run's scope (e.g. ABS, TPU).
+  - Use the same clean `/itm/NUMBER` url for every option row. If the page's address gains `?var=NUMBER` after picking, you may keep that `var` in the url; nothing else.
+  - Do not also record the same listing without `option`.
 - Finish with a short report: listings recorded per site, anything blocked, and the 5 cheapest per kg overall.
