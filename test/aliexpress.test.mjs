@@ -16,7 +16,7 @@ test('each option is priced on its own, with GST and postage, and knows where it
     sku(3, { Color: 'PLA Black', 'Ships From': 'CHINA' }, 9.9, 24.1, 'CN'), sku(4, { Color: 'PLA Red', 'Ships From': 'CHINA' }, 9.9, 60, 'CN'),
     sku(5, { Color: 'PLA Blue', 'Ships From': 'AUSTRALIA' }, 12, 0, 'AU', { currency: 'USD' }), sku(6, { Color: 'PLA Grey', 'Ships From': 'AUSTRALIA' }, 12, ''),
   ]);
-  assert.deepEqual(rows.map((r) => [r.t, r.c, r.kg, r.ip, r.sh, r.p, r.pk, r.w]), [['JAYO PETG', 'Black', 1.1, 11.5, 3.2, 14.7, 13.36, 'AU'], ['JAYO PETG', 'White', 1.1, 11.5, 3.2, 14.7, 13.36, 'AU'], ['JAYO PLA', 'Black', 1.1, 9.9, 24.1, 34, 30.91, 'CN']]); // not the one over $50, in US dollars or with postage unknown
+  assert.deepEqual(rows.map((r) => [r.t, r.c, r.kg, r.ip, r.sh, r.p, r.pk, r.w]), [['JAYO PETG', 'Black', 1.1, 11.5, 3.2, 14.7, 13.36, 'AU'], ['JAYO PETG', 'White', 1.1, 11.5, 3.2, 14.7, 13.36, 'AU'], ['JAYO PLA', 'Black', 1.1, 9.9, 24.1, 34, 30.91, 'CN']]); // not the one over $40, in US dollars or with postage unknown
   assert.equal(rows[0].u, 'https://www.aliexpress.com/item/1005009.html?sku_id=1');
   assert.equal(rows[0].b, 'JAYO');
 });

@@ -697,7 +697,7 @@ function drawViews() {
   if (S.view === 'ebay') $('note').replaceChildren(h('h2', null, 'eBay Australia'), E
     ? h('p', null, `Each price includes postage to 2527. ${E.byHand ? 'Checked by hand' : 'Checked'} ${ago(E.checkedAt)}. `, mine())
     : h('p', null, "There are no eBay prices yet. They'll show up here once the eBay keys are added. ", mine()));
-  if (S.view === 'ali') $('note').replaceChildren(h('h2', null, 'AliExpress'), h('p', null, `Each price includes GST and postage to Australia. Nothing over $50 per kg. Checked ${ago(A.checkedAt)}. `, mine(2)));
+  if (S.view === 'ali') $('note').replaceChildren(h('h2', null, 'AliExpress'), h('p', null, `Each price includes GST and postage to Australia. Nothing over $40 per kg. Checked ${ago(A.checkedAt)}. `, mine(2)));
   if (S.view === 'deals') $('note').replaceChildren(h('h2', null, 'Filament deals from OzBargain'),
     h('p', null, `Good prices that people have spotted, eBay and Amazon included. Tap one for its code, postage and conditions. ${D.deals ? `Checked ${ago(D.deals.at)}. ` : "The list couldn't be read lately. "}`, link('See them all', 'https://www.ozbargain.com.au/tag/3d-printer-filament')));
 }

@@ -25,7 +25,7 @@ const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, crealit
 const OWN_PAGES = new Set(['bambu', 'creality']); // these are read from the product pages themselves
 const KEEP_DAYS = 7; // how long a store's old prices stay up when it can't be read
 const AT_ONCE = 7;
-const OVERSEAS_MOST = 50; // dollars per kg, posted. Filament from overseas that can't be had for this isn't worth showing
+const OVERSEAS_MOST = 40; // dollars per kg, posted. Filament from overseas that can't be had for this isn't worth showing
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };

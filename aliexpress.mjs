@@ -17,7 +17,7 @@ const MAX_LISTINGS = 300; // opened per run
 const KEEP = 500;
 const MIN_RATING = 90; // per cent
 const MIN_SOLD = 10; // lately. Leaves out listings nobody has tried
-const MOST = 50; // dollars per kg, posted
+const MOST = 40; // dollars per kg, posted
 
 // Every request is signed with the secret, so the secret itself is never sent.
 export const signature = (params, secret) => createHmac('sha256', secret).update(Object.keys(params).sort().map((k) => k + params[k]).join('')).digest('hex').toUpperCase();

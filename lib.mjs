@@ -75,6 +75,7 @@ const WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, t
 const WEIGHT_RES = {
   countFirst: new RegExp(`(\\d+)\\s*${X}\\s*(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\b`, 'i'),
   unitFirst: new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\s*${X}\\s*(\\d+)\\b`, 'i'),
+  plus: /\b(\d+(?:\.\d+)?)\s*kgs?\b[^|/+]{0,30}\+\s*(\d+(?:\.\d+)?)\s*kgs?\b/i, // "1KG with spool + 1KG refill"
   kg: /(\d+(?:\.\d+)?)\s*(?:kgs?|kilo(?:gram)?s?)\b/i,
   g: /\b(\d{2,4})\s*(?:g|gms?|grams?)\b/i,
 };
@@ -86,7 +87,9 @@ export function parseWeight(texts, grams, defaultKg) {
   let count = 1;
   let m;
 
-  if ((m = t.match(WEIGHT_RES.countFirst))) {
+  if ((m = t.match(WEIGHT_RES.plus))) {
+    unit = +m[1] + +m[2];
+  } else if ((m = t.match(WEIGHT_RES.countFirst))) {
     count = +m[1];
     unit = toKg(m[2], m[3]);
   } else if ((m = t.match(WEIGHT_RES.unitFirst))) {
@@ -247,6 +250,7 @@ const cleanOption = (x) => String(x).replace(/^(plastic|cardboard)$/i, '$1 spool
 export function cleanColour(raw) {
   return String(raw || '')
     .replace(/^#/, '')
+    .replace(/\s*\((?:HEX|Pantone)\b[^)]*\)?/gi, '')
     .replace(/\bHEX(?:\s*code)?\b.*$/i, '')
     .replace(/\(\s*#?[0-9a-f]{6}(?:\s*\+\s*#?[0-9a-f]{6})*\s*\)/gi, '')
     .replace(/\(\s*\d{4,6}(?:[\s,/&+]+\d{4,6})*\s*\)/g, '')
@@ -434,7 +438,8 @@ export function normaliseProduct(store, p) {
       }
     }
 
-    let w = parseWeight([vt, rawTitle, / \+ /.test(v.sku) ? '' : v.sku], v.grams, store.defaultKg); // a stock code with plusses lists what's in a kit
+    let w = parseWeight([vt, rawTitle], v.grams, store.defaultKg);
+    if (w.est || !w.kg) w = parseWeight([vt, rawTitle, / \+ /.test(v.sku) ? '' : v.sku], v.grams, store.defaultKg); // its stock code may say. One with plusses lists what's in a kit
     if (w.est || !w.kg) {
       const unit = (stated ??= [statedKg(p.body_html, v.grams)])[0];
       const n = parseWeight([vt, rawTitle].map((x) => `${x} 1kg each`), 0).kg || 1; // how many rolls the name mentions

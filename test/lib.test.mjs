@@ -89,6 +89,12 @@ test('a listing that covers several materials is named after the option', () => 
   assert.deepEqual(r[0].f, []);
 });
 
+test("the option's own weight beats an old stock code, and two rolls joined by a plus are added up", () => {
+  const r = normaliseProduct({ key: 'x', base: 'https://x', brand: 'Inslogic' }, { title: 'Inslogic PLA Pro Filament', handle: 'a', tags: 'filament', options: [{ name: 'Color' }, { name: 'Net Weight' }], variants: [
+    ['Black (Pantone Black 6 C / HEX #101820)', '1KG Filament with Spool', 'F-IN-PLAPRO-BK+BK-1*2KG-C+N'], ['White (HEX - #FFFFFF)', '1KG Filament with Spool + 1KG Refill', null]].map(([option1, option2, sku], i) => ({ id: i, title: `${option1} / ${option2}`, option1, option2, sku, price: '38', grams: 1000, available: true })) });
+  assert.deepEqual(r.map((x) => [x.c, x.kg, x.e, x.pk]), [['Black', 1, 0, 38], ['White', 2, 0, 19]]);
+});
+
 test('implausible PLA and PETG prices are dropped', () => {
   assert.equal(one({ title: 'PLA 1kg', variants: [v('Black', 3)] }).length, 0);
   assert.equal(one({ title: 'PLA 100kg', variants: [v('Black', 1297)] }).length, 0);
