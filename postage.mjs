@@ -23,7 +23,8 @@ export const ROLLS = [1, 2, 4, 10];
 export const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
 
 const costOf = (o) => (o.totals || []).find((t) => t.type === 'total')?.amount / 100;
-const NOT_DELIVERY = /pick[- ]?up|collect\b|local delivery|commercial premises only/i;
+// Not a way to have it delivered to a house in 2527. JB Hi-Fi's checkout, for one, says "No shipping options available" for $0.
+const NOT_DELIVERY = /pick[- ]?up|collect\b|local delivery|commercial premises only|^no (?:shipping|delivery)|(?:not|un)available|quote|contact us|calculated/i;
 
 // Cheapest way to have this much filament delivered as { cost, by }, or null. Some checkouts also offer a flat
 // satchel, which a spool doesn't fit in. Two parcels from two warehouses are added up.
@@ -100,13 +101,15 @@ export async function askStore(store, cards, { log = console.log, known = [], ma
       if (!order) break;
       asked.add(order);
       asks++;
-      const cost = await askOne(store, order, log);
+      let cost;
+      try { cost = await askOne(store, order, log); } catch (e) { e.points = points; throw e; }
       if (cost == null) missed++; else points.push([order.kg, order.p, cost]);
       await wait(pause);
     }
   }
-  return points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return sorted(points);
 }
+const sorted = (points) => points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
 // ------------------------------------------------------------------ answering
 
@@ -140,22 +143,23 @@ export function addPostage(store, points, card) {
   if (about.length) card.pa = about;
 }
 
-// Ask one store and note the answers in `postage`. Old answers stay if it can't be asked, for up to four months.
+// Ask one store and note the answers in `postage`. If the store says to slow down, what was learnt so far is kept
+// for next time. If it can't be asked at all, its old answers stay up for four months at most.
 export async function refreshStore(store, cards, postage, opt = {}) {
   const now = new Date().toISOString();
   const was = postage[store.key];
   try {
-    const points = await askStore(store, cards, opt);
+    const points = await askStore(store, cards, { known: was?.next, ...opt });
     if (!points.length) throw new Error('no delivery prices came back');
     postage[store.key] = { at: now, points };
   } catch (e) {
-    if (e instanceof SlowDown) throw e;
+    if (e instanceof SlowDown) { if (e.points?.length) postage[store.key] = { ...was, next: sorted(e.points) }; throw e; }
     postage[store.key] = { ...(Date.now() - Date.parse(was?.at || 0) < 120 * 864e5 ? was : {}), tried: now, error: e.message };
   }
   return postage[store.key];
 }
 
-export const canAsk = (store) => !store.post && ['shopify', 'ucp', 'jbhifi', undefined].includes(store.type);
+export const canAsk = (store) => !store.post && ['shopify', 'ucp', undefined].includes(store.type);
 
 // Which stores to ask in this scan: new ones first, then the ones asked longest ago. A store asked less than a
 // month ago is only asked again if it now sells a size we know nothing about.
@@ -177,5 +181,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try { const r = await refreshStore(s, groups.filter((g) => g.s === s.key), postage, { known: postage[s.key]?.points }); if (r.error) console.log(`${s.key} postage: ${r.error}`); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); break; }
   }
   await writeFile(`${dir}/postage.json`, JSON.stringify(postage));
-  for (const s of stores) console.log(`RESULT ${s.key} ${JSON.stringify(postage[s.key]?.points || [])}`);
+  for (const s of stores) console.log(`RESULT ${s.key} ${JSON.stringify(postage[s.key]?.next || postage[s.key]?.points || [])}`);
 }

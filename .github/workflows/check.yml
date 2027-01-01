@@ -1,5 +1,7 @@
-# Once a week (or by hand): opens several real product pages at every store and compares the price a
-# shopper in Australia sees with the one in FilaOz. Fails, and so sends an email, if a store is wrong.
+# Once a week (or by hand): opens several real product pages at every store and compares the price a shopper in
+# Australia sees with the one in FilaOz. Also checks that the delivery rules copied into stores.json still stand.
+# Shows up as failed on the Actions page if something is wrong. GitHub may email about that too, depending on the
+# notification settings of whoever owns the repo.
 name: check
 on:
   schedule:

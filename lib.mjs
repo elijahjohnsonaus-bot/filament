@@ -39,11 +39,11 @@ export const getJson = async (url, opt) => JSON.parse(await getText(url, opt));
 // ---------------------------------------------------------------- what counts as filament
 
 const ALWAYS_REJECT =
-  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|drying|dry ?box|polydryer|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?|sampler|dust shoe|chargers?|batter(?:y|ies)|heaters?|filadryer|cleaner|cleaning|spindle|pellets?|granules?|masterbatch|regrind|silica|desiccant|connector|splicer|t-?shirt|sticker)\b/i;
+  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|drying|dry ?box|polydryer|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?|sampler|dust shoe|chargers?|batter(?:y|ies)|heaters?|filadryer|cleaner|cleaning|spindle|pellets?|granules?|masterbatch|regrind|silica|desiccant|connector|splicer|t-?shirt|sticker|print sheets?|powder-coated|G10)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen|adapter|thermometer|hygrometer)\b/i;
-const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
-const MATERIAL_WORDS = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
+const MATERIAL_STRONG = /\b((?:r|LW-?|HS-?|HT-?)?PLA|r?PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
+const MATERIAL_WORDS = /\b((?:r|LW-?|HS-?|HT-?)?PLA|r?PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
 
 // Part-filled spools, lucky dips, trade minimums and region-locked variants give wrong or unbuyable numbers.
 export const NOT_BUYABLE =
@@ -80,7 +80,7 @@ const WEIGHT_RES = {
 };
 
 export function parseWeight(texts, grams, defaultKg) {
-  const t = texts.filter(Boolean).join(' | ').replace(/,/g, '')
+  const t = texts.filter(Boolean).join(' | ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/,/g, ' ')
     .replace(/\b(two|three|four|five|six|eight|ten|twelve|twin|triple)(?=[\s-]+(?:pack|rolls?|spools?)\b)/gi, (w) => WORDS[w.toLowerCase()]);
   let unit = null;
   let count = 1;
@@ -138,7 +138,7 @@ const NET_RES = [new RegExp(`\\bnet\\s+(?:filament\\s+)?(?:weight|wt)\\b[^0-9]{0
 const USUAL = [0.2, 0.25, 0.45, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 1, 1.1, 2, 2.5, 3, 4, 4.5, 5, 8, 10];
 export function statedKg(html, grams = 0) {
   const t = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').replace(/\b(?:empty|gross|shipping|packaged?|total)\s+(?:\w+\s+){0,2}(?:weight|wt)\b(?:(?!\bnet\b)[^0-9]){0,24}\d+(?:\.\d+)?\s*(?:kgs?|g|grams?)\b/gi, ' ');
-  const ok = (kg) => kg >= 0.2 && kg <= 10 && !(grams && Math.abs(kg * 1000 - grams) < 30 && !USUAL.includes(kg));
+  const ok = (kg) => kg >= 0.2 && kg <= 10 && (USUAL.includes(kg) || (grams ? Math.abs(kg * 1000 - grams) >= 30 : kg < 1.2));
   for (const re of NET_RES) {
     const found = [...new Set([...t.matchAll(re)].map((m) => round2(toKg(m[1], m[2]) * 1000) / 1000).filter(ok))];
     if (found.length === 1) return found[0];
@@ -161,8 +161,8 @@ export function baseMaterial(text) {
   if (/\bASA\b/i.test(text)) return 'ASA';
   if (/\bABS\b/i.test(text)) return 'ABS';
   if (/\bTPU\d*[A-Z]?\b|\bTPE\b|\bPEBA\b/i.test(text) || (/\bflex(?:ible)?\b/i.test(text) && !/\bPLA\b/i.test(text))) return 'TPU';
-  if (/\b(?:PA|PPA)\d*\b|nylon|PAHT/i.test(text)) return 'Nylon';
-  if (/\bPC\b|polycarbonate/i.test(text)) return 'PC';
+  if (/\b(?:PA|PPA)\d*(?:CF|GF)?\b|nylon|PAHT/i.test(text)) return 'Nylon';
+  if (/\bPC(?:CF|GF)?\b|polycarbonate/i.test(text)) return 'PC';
   if (/\bPVA\b/i.test(text)) return 'PVA';
   if (/\bHIPS\b/i.test(text)) return 'HIPS';
   if (/\bPET\b/i.test(text)) return 'PET';
@@ -175,7 +175,7 @@ const FINISH = [
   ['Matte', /\bmatte?\b/i],
   ['PLA+', /\bPLA\s?(?:\+|plus\b|pro\b)/i],
   ['High speed', /high[- ]speed|\bHS\b|\bHF\b|\brapid(?:o)?\b|snapspeed|hyper\b|polysonic/i],
-  ['Carbon fibre', /\b[a-z]?CF\d*\b|\bcarbon\b/i],
+  ['Carbon fibre', /\b(?:[a-z]?|P[AC]\d*)CF\d*\b|\bcarbon\b/i],
   ['Glass fibre', /\bGF\d*\b|glass fib/i],
   ['Multicolour', /rainbow|multi-?colou?r|gradient|dual[- ](?:colou?r|silk|matte)|tri(?:ple)?[- ](?:colou?r|silk|matte)|two-tone|\bmagic\b|\bchroma\b|nebula/i],
   ['Glow', /\bglow|luminous|noctilucent/i],
@@ -185,7 +185,7 @@ const FINISH = [
   ['Sparkle', /sparkle|galaxy|glitter|twinkl|starlight|stardust|celestial/i],
   ['Translucent', /\bclear\b|transparent|translucent|crystal/i],
   ['Lightweight', /\bLW\b|\baero\b|light ?weight|foaming/i],
-  ['High temp', /\bHT\b|high[- ]temp/i],
+  ['High temp', /\bHT(?:-?PLA)?\b|high[- ]temp/i],
   ['Tough', /\btough\b/i],
   ['Recycled', /recycled|\brPLA\b|\brPETG\b/i],
 ];
@@ -293,7 +293,7 @@ export function cleanTitle(raw) {
     .replace(/\s+([,)])/g, '$1')
     .replace(/\s*[-–|,/&]\s*(?=[-–|,/&]|$)/g, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/^[\s\-–|,/&]+|[\s\-–|,/&(]+$/g, '')
+    .replace(/^[\s\-–—|,/&]+|[\s\-–—×|,/&(]+$/g, '')
     .replace(/^([^(]*)\)$/, '$1')
     .replace(/(?<=\S)(?:[\s,]+(?:spool|roll|two|three|four|five|six|eight|ten|twelve|3d|for(?:\s+(?:3d\s+)?printing)?))+$/i, '')
     .replace('FilamentWorks', 'Filament Works')
@@ -305,7 +305,7 @@ export function cleanTitle(raw) {
 // into the product line ("Matte PLA V2") and the colour ("Deep Violet") so colours share one card.
 const LINE_WORD = new RegExp(
   '^(?:' + [
-    'r?pla', 'hs-?pla', 'r?petg', 'pctg', 'abs', 'asa', 'tpu\\d*[a-z]?', 'tpe', 'pa\\d*', 'ppa', 'paht', 'e?pa', 'nylon', 'pc', 'pva', 'hips', 'pet', 'pp', 'peba', 'pvb', 'polycarbonate', 'polypropylene',
+    '(?:r|hs-?|ht-?|lw-?)?pla', 'r?petg', 'pctg', 'abs', 'asa', 'tpu\\d*[a-z]?', 'tpe', 'pa\\d*', 'ppa', 'paht', 'e?pa', 'nylon', 'pc', 'pva', 'hips', 'pet', 'pp', 'peba', 'pvb', 'polycarbonate', 'polypropylene',
     'silk', 'matte?', 'plus', 'pro', 'basic', 'standard', 'classic', 'high', 'speed', 'hs', 'hf', 'hyper', 'rapido?', 'cf\\d*', 'gf\\d*', 'rcf\\d*', 'carbon', 'fib(?:er|re)', 'glass', 'glow', 'luminous', 'wood', 'marble',
     'metal(?:lic)?', 'sparkle', 'glitter', 'twinkl\\w*', 'translucent', 'transparent', 'clear', 'crystal', 'lw', 'lightweight', 'weight', 'aero', 'foaming', 'super(?:-\\w+)?', 'tough', 'snapspeed', 'package', 'strong', 'ht', 'temp', 'temperature', 'heat', 'resistant', 'reusable', 'starter', 'new', 'special',
     'recycled', 'eco', 'economy', 'premium', 'original', 'rainbow', 'gradient', 'multi\\w*', 'dual\\w*', 'tri', 'triple', 'tri-?colou?r', 'quad', 'colou?rs?', 'mixed', 'opaque', 'composite', 'filled', '\\w+-filled', 'conductive', 'flex\\w*',
@@ -368,7 +368,7 @@ export function normaliseProduct(store, p) {
   const looksFilament =
     typedFilament || /filament/i.test(tags) || /filament/i.test(rawTitle) || MATERIAL_STRONG.test(title) ||
     (MATERIAL_WORDS.test(title) && /(1\.75|2\.85|\d\s?kg|\bspool|\broll|-(CF|GF)\b)/i.test(title)) ||
-    /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(-\w+)*\b/i.test(title);
+    /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(?:CF|GF)?(-\w+)*\b/i.test(title);
   if (!looksFilament) return [];
   // A bare spool (no material, no weight) is hardware, not filament.
   if (/\bspools?\b/i.test(title) && !MATERIAL_STRONG.test(title) && !/\d\s?kg/i.test(title)) return [];

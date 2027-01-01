@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { UA } from './lib.mjs';
 
-const PROFILE = process.env.AGENT_PROFILE || 'https://filament.elijahjohnsonaus.workers.dev/filaoz-agent.json';
+const PROFILE = process.env.AGENT_PROFILE || 'https://cdn.jsdelivr.net/gh/elijahjohnsonaus-bot/filament@main/filaoz-agent.json';
 export class SlowDown extends Error {}
 
 let n = 0;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { judge, pagePrices, selfCheck } from '../verify.mjs';
+import { judge, pagePrices, selfCheck, verify } from '../verify.mjs';
 
 const ld = (offers) => `<script type="application/ld+json">${JSON.stringify({ '@type': 'Product', offers })}</script>`;
 const offer = (id, price, currency = 'AUD', availability = 'http://schema.org/InStock') => ({ '@type': 'Offer', url: `https://x/products/a?variant=${id}`, price, priceCurrency: currency, availability });
@@ -26,4 +26,11 @@ test('a price list that disagrees with the store pages is refused, one that agre
   assert.equal(bad.seen.length, 3);
   assert.equal((await run('<p>no price</p>')).ok, null);
   assert.equal((await selfCheck(s, [], { pause: 0 })).ok, null);
+});
+
+test('the weekly check notices when a published postage rule is gone', async () => {
+  const data = { stores: [{ key: 'a', name: 'A', base: 'https://a', currency: 'AUD', ok: true, count: 1 }, { key: 'b', name: 'B', base: 'https://b', currency: 'AUD', ok: true, count: 1 }], groups: ['a', 'b'].map((s) => ({ s, t: 'PLA', p: 24.95, kg: 1, c: [['Black', '/products/a?variant=1']] })) };
+  const run = async (delivery, product) => Object.fromEntries((await verify(data, { each: 1, rules: { a: { says: 'over $77' }, b: { says: '$7.9', page: '/pages/post' } }, get: async (u) => (/pages/.test(u) ? delivery : ld([offer(1, '24.95')]) + product) })).map((r) => [r.key, [r.matched, r.post]]));
+  assert.deepEqual(await run('<p>Under A$79 you pay <b>$7.9</b></p>', '<li>Free on orders over\n $77</li>'), { a: [1, true], b: [1, true] });
+  assert.deepEqual(await run('<p>Under A$99 you pay $9.9</p>', '<li>Free on orders over $99</li>'), { a: [1, false], b: [1, false] });
 });
