@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { baseMaterial, cleanColour, cleanTitle, finishesOf, normaliseProduct, parseDiameter, parseWeight, splitLine, titleLooksFilament } from '../lib.mjs';
+
+const store = { key: 'x', base: 'https://x.test' };
+const one = (p) => normaliseProduct(store, { id: 1, handle: 'h', tags: [], options: [], ...p });
+const v = (title, price, more = {}) => ({ id: title, title, price: String(price), available: true, grams: 1300, ...more });
+
+test('diameter reads 1.75mm and 2.85mm with no space', () => {
+  assert.equal(parseDiameter('eSUN PLA 1.75mm 1kg'), 1.75);
+  assert.equal(parseDiameter('PolyLite PLA Grey 2.85mm 1kg'), 2.85);
+  assert.equal(parseDiameter('Black PLA 2.85mm NOT 1.75mm'), 2.85);
+  assert.equal(parseDiameter('PLA+ 1.75mm & 2.85mm 3kg'), null);
+  assert.equal(parseDiameter('PLA 1kg'), null);
+});
+
+test('weights', () => {
+  const kg = (t, g, d) => parseWeight([t], g, d).kg;
+  assert.equal(kg('PLA 1kg*4 rolls'), 4);
+  assert.equal(kg('12 x 500 gram spools'), 6);
+  assert.equal(kg('PLA+ 10kg (5kg x 2)'), 10);
+  assert.equal(kg('PLA 1kg Six Pack'), 6);
+  assert.equal(kg('PLA Pro White x10', 13000), 10);
+  assert.equal(kg('1.1KG PETG, Add 6 rolls to cart'), 1.1);
+  assert.equal(kg('PLA Basic Orange', 0, 1), 1);
+  assert.equal(kg('PLA Basic Orange', 0), null);
+  assert.equal(kg('PLA Matte', 1320), 1);
+});
+
+test('materials and finishes', () => {
+  assert.equal(baseMaterial('PC (Polycarbonate)'), 'PC');
+  assert.deepEqual(finishesOf('PC (Polycarbonate)'), []);
+  assert.equal(baseMaterial('Breakaway Support for PLA'), 'Support');
+  assert.equal(baseMaterial('Fiberon PETG-rCF08'), 'PETG');
+  assert.deepEqual(finishesOf('Panchroma Matte PLA'), ['Matte']);
+});
+
+test('names and colours', () => {
+  assert.equal(cleanTitle('eSUN PLA+ HS High Speed 3D Print Filament 1.75mm 1kg'), 'eSUN PLA+ HS High Speed');
+  assert.equal(cleanTitle('PETG Refill 10-100kg Deals'), 'PETG Refill');
+  assert.equal(cleanTitle('12KG Soleyin Ultra PLA 3D Printing Filament ($20/Roll)'), 'Soleyin Ultra PLA');
+  assert.equal(cleanColour('White HEX Code #FFFFFF'), 'White');
+  assert.equal(cleanColour('Jade White (10100)'), 'Jade White');
+  assert.equal(cleanColour('PLA+ Light Gold'), 'Light Gold');
+  assert.equal(cleanColour('Grey PETG V2'), 'Grey');
+  assert.deepEqual(splitLine('Matte Deep Violet PLA V2', 'PLA'), { line: 'Matte PLA V2', colour: 'Deep Violet' });
+  assert.deepEqual(splitLine('Olive Green', 'PLA'), { line: 'PLA', colour: 'Olive Green' });
+});
+
+test('not filament, or not something to buy here', () => {
+  assert.equal(one({ title: 'PLA Pellets 1KG', variants: [v('Default Title', 9.99)] }).length, 0);
+  assert.equal(one({ title: 'PLA 1.75mm 1kg, Price Per Spool, Minimum Order 50 Spools', variants: [v('Black', 11)] }).length, 0);
+  assert.equal(one({ title: 'PLA Filament EU Stock Only', variants: [v('Black', 20)] }).length, 0);
+  assert.equal(one({ title: 'Filament Mystery Box 10 Rolls Random Materials', variants: [v('Default Title', 150)] }).length, 0);
+  assert.equal(titleLooksFilament('Bambu Lab A1 3D Printer'), false);
+  assert.equal(titleLooksFilament('SUNLU PLA 3D Printer Filament 1.75mm 1KG'), true);
+});
+
+test('keeps only the Australian warehouse of a multi-country product', () => {
+  const p = { title: 'SUNLU PLA 3D Printer Filament 1KG', options: [{ name: 'Shipment' }, { name: 'Color' }], variants: [
+    v('Ship to USA / Black', 20, { option1: 'Ship to USA', option2: 'Black' }), v('Ship to Australia / Black', 21, { option1: 'Ship to Australia', option2: 'Black' }),
+  ] };
+  const r = one(p);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].p, 21);
+  assert.equal(r[0].c, 'Black');
+  assert.equal(r[0].t, 'SUNLU PLA');
+});
+
+test('a listing that covers several materials is named after the option', () => {
+  const r = one({ title: '[Australia Only] SUNLU Basic Filament Collection - PLA, PLA+, PETG & PLA Matte', options: [{ name: 'Material' }, { name: 'Color' }], variants: [v('PETG / Black', 17, { option1: 'PETG', option2: 'Black' })] });
+  assert.equal(r[0].t, 'SUNLU PETG');
+  assert.equal(r[0].m, 'PETG');
+  assert.deepEqual(r[0].f, []);
+});
+
+test('implausible PLA and PETG prices are dropped', () => {
+  assert.equal(one({ title: 'PLA 1kg', variants: [v('Black', 3)] }).length, 0);
+  assert.equal(one({ title: 'PLA 100kg', variants: [v('Black', 1297)] }).length, 0);
+});
+
+test('product lines and colours come apart cleanly, brands are spelled one way', () => {
+  const store = { key: 'x', base: 'https://x', defaultKg: 1 };
+  const one = (title, opt) => normaliseProduct(store, { title, product_type: 'Filament', handle: 'h', options: [{ name: opt ? opt[0] : 'Title' }], variants: [{ id: 1, title: opt?.[1] || 'Default Title', option1: opt?.[1] || 'Default Title', price: '30', available: true, grams: 1200 }] }).map((r) => [r.t, r.c])[0];
+  assert.deepEqual(one('Snapmaker PETG Translucent - Gray(7F8896)'), ['Snapmaker PETG Translucent', 'Gray']);
+  assert.deepEqual(one('Buy 4 Get 1 Free', ['Item', 'Snapmaker Matte PLA - Terracotta Red(D84B2E)']), ['Snapmaker Matte PLA', 'Terracotta Red']);
+  assert.deepEqual(one('Bambu PLA Basic (Refill)', ['Color', 'Bambu Green (10501)']), ['Bambu Lab PLA Basic', 'Bambu Green']);
+  assert.deepEqual(one('Bambu Lab PLA Basic Bambu Green'), ['Bambu Lab PLA Basic', 'Bambu Green']);
+  assert.deepEqual(one('Snapmaker Matte PLA 3D Printer Filament (Carbon Black)'), ['Snapmaker Matte PLA', 'Carbon Black']);
+  assert.deepEqual(one('PLA Filament Fashion3d', ['Color', 'Blue']), ['Fashion3D PLA', 'Blue']);
+  assert.deepEqual(one('ANYCUBIC PLA Filament 1.75mm Accuracy + - 0.02mm 1kg Spool', ['Color', 'Red']), ['Anycubic PLA', 'Red']);
+});

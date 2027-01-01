@@ -1,0 +1,31 @@
+# Once a week (or by hand): opens several real product pages at every store and compares the price a
+# shopper in Australia sees with the one in FilaOz. Fails, and so sends an email, if a store is wrong.
+name: check
+on:
+  schedule:
+    - cron: '23 4 * * 0'
+  workflow_dispatch:
+    inputs:
+      each:
+        description: Products to open at each store
+        default: '4'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          mkdir -p out
+          git fetch -q --depth=1 origin data
+          git show FETCH_HEAD:prices.json > out/prices.json
+          node verify.mjs --dir out --each "$EACH"
+        env:
+          EACH: ${{ inputs.each || '4' }}

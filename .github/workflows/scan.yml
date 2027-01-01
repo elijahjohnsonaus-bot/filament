@@ -1,14 +1,23 @@
+# Reads every store's prices and publishes them on the "data" branch, where the app picks them up.
 name: scan
 on:
   schedule:
-    # 12:17 and 00:17 Sydney time (summer) = 01:17 and 13:17 UTC
-    - cron: '17 1,13 * * *'
+    # 1:17am and 1:17pm UTC. GitHub starts free schedules hours late, so these land around breakfast and dinner in Sydney.
+    - cron: '17 13 * * *'
+    - cron: '17 1 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Also read the stores that are only read once a day
+        type: boolean
+        default: false
   push:
-    paths: ['market.json']
+    branches: [main]
+    paths: ['*.mjs', 'stores/**', 'stores.json', 'market.json', '.github/workflows/scan.yml']
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: scan
@@ -17,20 +26,35 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: node scan.mjs
-        env:
-          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
-          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
-      - name: Commit new prices
+          node-version: 24
+      - run: node --test
+        if: github.event_name != 'schedule'
+      - name: Last results
         run: |
-          git config user.name "filaoz-bot"
-          git config user.email "filaoz-bot@users.noreply.github.com"
-          git add data.json
-          git diff --cached --quiet || git commit -m "Update prices $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          mkdir -p out
+          if git fetch -q --depth=1 origin data; then
+            for f in prices.json state.json; do git show "FETCH_HEAD:$f" > "out/$f" || rm -f "out/$f"; done
+          fi
+      - run: node scan.mjs --dir out ${{ inputs.force && '--force' || '' }}
+      - name: Publish
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name filaoz-bot
+          git config user.email filaoz-bot@users.noreply.github.com
+          git add prices.json state.json
+          git commit -qm "Prices $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" data
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # GitHub switches schedules off after 60 days without changes to the code. Switching them on again resets that.
+      - name: Keep the schedules on
+        if: github.event_name != 'push'
+        run: for w in scan ebay check; do gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$w.yml/enable"; done
+        env:
+          GH_TOKEN: ${{ github.token }}

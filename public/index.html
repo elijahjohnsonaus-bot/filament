@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0e0b1a">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1b1233">
+<meta name="description" content="Today's 3D printer filament prices per kg from stores that sell to Australia.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FilaOz">
@@ -12,342 +13,633 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>FilaOz: Aussie filament prices per kg</title>
+<link rel="preload" href="sofia.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="sofia-xc.woff2" as="font" type="font/woff2" crossorigin>
+<title>FilaOz: filament prices per kg in Australia</title>
 <style>
-:root{--bg:#0e0b1a;--card:#181426;--line:#302a40;--text:#eeeaf8;--mute:#b6aec7;--acc:#bda8ff;--acc2:#7c5cff;--good:#7be0a5;--warn:#ffcb6b;--bad:#ff8a8a}
+@font-face{font-family:Sofia;src:url(sofia.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Sofia XC";src:url(sofia-xc.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{
+  --page:#fff;--ink:#1b1330;--mute:#625a78;--line:#e3dfed;--wash:#f5f3fa;--accent:#5a3fc4;--accent-ink:#fff;--flange:#3a3152;--unk:#c9c4d6;--rim:rgb(27 19 48/.22);
+  --band:#1b1233;--band-ink:#f3f0fc;--band-mute:#b7acd6;--band-field:#31264f;--lilac:#bda8ff;
+  --tick:"Sofia XC","HelveticaNeue-CondensedBold","Arial Narrow",sans-serif;
+  --top:env(safe-area-inset-top,0px);--edge:max(16px,env(safe-area-inset-left,0px));
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#0f0b1b;--ink:#efecf8;--mute:#a9a1c0;--line:#2b2441;--wash:#191329;--accent:#bda8ff;--accent-ink:#1b1233;--flange:#8d84a8;--unk:#4a425f;--rim:rgb(255 255 255/.28);
+}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 48px env(safe-area-inset-left)}
-.wrap{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:30px;letter-spacing:-1px;margin:8px 0 0}
-h1 span{color:var(--acc)}
-.sub{color:var(--mute);margin:2px 0 14px}
-input,select,button{font:inherit;color:inherit}
-input[type=search],input[type=number],select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
-input:focus,select:focus{border-color:var(--acc)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:10px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:999px}
-.seg button{border:0;background:transparent;color:inherit;border-radius:999px;padding:8px 6px;font-size:15px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--acc);color:#181224;font-weight:650}
-.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#181224;font-weight:650}
-.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:10px 0 0}
-details{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
-summary{cursor:pointer;padding:10px 0;color:var(--acc);font-weight:600;list-style:none}
-summary::-webkit-details-marker{display:none}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
-.grid2 label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
-.toggle{display:flex;align-items:center;gap:10px;padding:8px 0}
-.toggle input{width:22px;height:22px;accent-color:var(--acc2)}
-.note{color:var(--mute);font-size:14px}
-.banner{margin:12px 0;padding:10px 14px;border-radius:12px;background:#2a2312;border:1px solid #5a4a1a;color:var(--warn);font-size:14px}
-.banner.bad{background:#2a1414;border-color:#5a1f1f;color:var(--bad)}
-.count{margin:14px 2px 6px;color:var(--mute);font-size:14px}
-.card{display:grid;grid-template-columns:56px 1fr auto;grid-template-areas:'thumb main price' 'tags tags tags';gap:8px 12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;text-decoration:none;color:inherit}
-.card:active{border-color:var(--acc)}
-.card.oos{opacity:.55}
-.thumb{grid-area:thumb;width:56px;height:56px;border-radius:10px;background:#221c33;object-fit:cover}
-.t{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.meta{color:var(--mute);font-size:13px;margin-top:3px;overflow-wrap:anywhere}
-.tags{grid-area:tags;display:flex;gap:6px;flex-wrap:wrap}
-.tag{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
-.tag.store{color:var(--acc);border-color:#4a3f78}
-.tag.refill{color:var(--warn);border-color:#5a4a1a}
-.tag.off{color:var(--good);border-color:#24553b}
-.tag.out{color:var(--bad);border-color:#5a1f1f}
-.price{grid-area:price;text-align:right;white-space:nowrap}
-.main{grid-area:main;min-width:0}
-.pk{font-size:20px;font-weight:700;letter-spacing:-.5px}
-.pk small{font-size:12px;color:var(--mute);font-weight:500;letter-spacing:0}
-.pp{font-size:13px;color:var(--mute)}
-.pp s{opacity:.7}
-.more[hidden]{display:none}
-.more{display:block;width:100%;margin:14px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
-#also{margin-top:26px;color:var(--mute);font-size:14px}
-#also .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-#also a{color:var(--acc);border:1px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none;background:var(--card)}
-footer{margin-top:36px;border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:13px}
-a{color:var(--acc)}
-.empty{text-align:center;color:var(--mute);padding:40px 0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;background:var(--band)}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.45 Sofia,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+a{color:var(--accent)}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.in{max-width:1120px;margin:0 auto;padding-inline:var(--edge)}
+
+/* The dark band: name, search, material */
+.band{background:var(--band);color:var(--band-ink)}
+.top{position:relative;z-index:3;padding-top:var(--top);margin-bottom:calc(-1*var(--top));background:none}
+.top::before{content:"";position:absolute;inset:0;background:var(--band);z-index:-1}
+.top .in{display:flex;align-items:center;justify-content:space-between;height:56px}
+.mark{font:800 34px/1 var(--tick);letter-spacing:.005em;display:flex;align-items:center}
+.mark i{width:22px;height:22px;margin:3px 2px 0 3px;border-radius:50%;border:6px solid var(--lilac);box-shadow:inset 0 0 0 1.5px var(--band)}
+.views{display:flex;gap:4px}
+.views button{padding:8px 14px;border-radius:8px;font-weight:600;color:var(--band-mute)}
+.views button[aria-pressed=true]{color:var(--band-ink);background:var(--band-field)}
+.find{position:sticky;top:0;z-index:2;padding-top:var(--top)}
+.find .in{display:flex;gap:10px;padding-block:4px 10px}
+.find input{flex:1;min-width:0;height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--band-field);color:var(--band-ink);font-size:17px;-webkit-appearance:none;appearance:none}
+.find input::placeholder{color:var(--band-mute);opacity:1}
+.find input::-webkit-search-cancel-button{-webkit-appearance:none;width:18px;height:18px;background:var(--band-mute);clip-path:polygon(18% 8%,50% 40%,82% 8%,92% 18%,60% 50%,92% 82%,82% 92%,50% 60%,18% 92%,8% 82%,40% 50%,8% 18%)}
+.fbtn{height:46px;padding:0 16px;border-radius:10px;background:var(--lilac);color:#1b1233;font-weight:700;display:flex;align-items:center;gap:8px}
+.fbtn b{min-width:22px;height:22px;border-radius:11px;background:#1b1233;color:var(--lilac);font-size:14px;line-height:22px;text-align:center;padding:0 6px}
+.slide{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.slide::-webkit-scrollbar{display:none}
+.mats .in{padding-block:0 12px}
+.mats button{flex:none;padding:7px 13px;border-radius:8px;font-weight:600;color:var(--band-mute)}
+.mats button[aria-pressed=true]{background:var(--lilac);color:#1b1233}
+
+/* Page */
+.page{padding-block:14px 60px}
+.dots{gap:2px;margin-inline:calc(-1*var(--edge));padding:2px calc(var(--edge) - 8px)}
+.dots button{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.dots i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--rim)}
+.dots button[aria-pressed=true] i{box-shadow:inset 0 0 0 1px var(--rim),0 0 0 3px var(--page),0 0 0 6px var(--accent)}
+.tools{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:6px 12px;border-radius:7px;font-size:15px;font-weight:600;color:var(--mute);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.sort select{height:40px;max-width:100%;padding:0 30px 0 2px;border:0;border-radius:8px;background:transparent;font-size:15px;font-weight:600;-webkit-appearance:none;appearance:none;text-align:right}
+.sort{position:relative;min-width:0}
+.sort::after{content:"";position:absolute;right:10px;top:16px;width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);pointer-events:none}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pills button{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;border-radius:8px;background:var(--wash);font-size:15px}
+.pills .x{width:10px;height:10px;background:currentColor;clip-path:polygon(12% 0,50% 38%,88% 0,100% 12%,62% 50%,100% 88%,88% 100%,50% 62%,12% 100%,0 88%,38% 50%,0 12%)}
+.pills .clear{background:none;color:var(--accent);font-weight:600;padding-inline:4px}
+.sum{margin-top:16px;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;color:var(--mute);font-size:15px}
+.sum strong{color:var(--ink);font-size:18px;font-weight:700}
+.link{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:3px;padding:4px 0}
+.note{margin-top:14px;padding:14px 16px;border-radius:10px;background:var(--wash);font-size:15px;max-width:68ch}
+.note h2{font-size:18px;line-height:1.3}
+.note p{margin-top:4px;color:var(--mute)}
+
+/* One product per row. The coil is drawn from the colours in stock; a rim and hub mean it comes on a spool. */
+.list{margin-top:6px}
+.row{border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.hit{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:0 14px;align-items:center;width:100%;padding:13px 0}
+.coil{position:relative;width:52px;height:52px;border-radius:50%}
+.coil i{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 0 12.5px,#000 13px);mask:radial-gradient(circle,transparent 0 12.5px,#000 13px)}
+.coil i::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,rgb(0 0 0/.16) 0 .8px,transparent .8px 3px);box-shadow:inset 0 0 0 1px var(--rim)}
+.coil::after{content:"";position:absolute;inset:13px;border-radius:50%;box-shadow:0 0 0 1px var(--rim)}
+.coil.sp i{inset:3px;-webkit-mask:radial-gradient(circle,transparent 0 9.5px,#000 10px);mask:radial-gradient(circle,transparent 0 9.5px,#000 10px)}
+.coil.sp{box-shadow:inset 0 0 0 2px var(--flange)}
+.coil.sp::after{inset:19px;box-shadow:0 0 0 2px var(--flange)}
+.what{min-width:0}
+.name{display:block;font-weight:650;font-size:17px;line-height:1.25;overflow-wrap:break-word;text-wrap:pretty}
+.shop,.pack{display:block;font-size:15px;line-height:1.35;color:var(--mute);text-wrap:pretty}
+.u{display:inline-block}
+.shop{color:var(--accent);font-weight:600;margin-top:2px}
+.cost{text-align:right;color:var(--mute);font-size:14px;line-height:1.3}
+.tick{display:inline-flex;align-items:flex-start;color:var(--ink);font:800 38px/.9 var(--tick);font-feature-settings:"tnum"}
+.tick sup{font-size:.52em;line-height:1;margin:.06em 0 0 .07em;vertical-align:baseline}
+.cost>span{display:block}
+.cost>.tick{display:inline-flex}
+.off{color:var(--ink);font-weight:600}
+.open .hit{padding-bottom:10px}
+
+.detail{padding:4px 0 20px}
+.facts{display:flex;gap:14px;align-items:flex-start}
+.facts img{flex:none;width:84px;height:84px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.facts p{max-width:60ch}
+.facts p+p{color:var(--mute);font-size:15px;margin-top:4px}
+.detail h3{font-size:15px;font-weight:700;margin:18px 0 8px}
+.go{display:inline-block;margin-top:16px;padding:12px 18px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cols a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:9px;background:var(--wash);color:var(--ink);text-decoration:none;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.cols i{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--rim)}
+.small{font-size:15px;color:var(--mute);margin-top:10px}
+.also li{border-top:1px solid var(--line)}
+.also a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;color:var(--ink);text-decoration:none}
+.also b{font:700 22px/1.1 var(--tick);white-space:nowrap}
+.also em{display:block;font-style:normal;color:var(--mute);font-size:15px;line-height:1.35}
+.more{display:block;width:100%;margin-top:12px;padding:14px;border-radius:10px;border:2px solid var(--line);font-weight:700;text-align:center}
+.empty{padding:36px 0;text-align:center}
+.empty p{color:var(--mute);margin:4px 0 14px}
+footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+footer p{max-width:68ch}
+footer p+p,.out+p{margin-top:12px}
+.out{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+
+/* Filters: a sheet on a phone, a column on a computer */
+.fs{border:0;margin:0;padding:16px 0 0}
+.fs+.fs{border-top:1px solid var(--line);margin-top:16px}
+.fs h3{font-size:17px;font-weight:700;margin-bottom:4px}
+.fs h4{font-size:15px;font-weight:600;color:var(--mute);margin:12px 0 2px}
+.opt{display:flex;align-items:center;gap:12px;min-height:42px;cursor:pointer}
+.opt input{width:21px;height:21px;margin:0;accent-color:var(--accent);flex:none}
+.opt span{flex:1;min-width:0}
+.opt em{font-style:normal;color:var(--mute);font-size:15px;font-feature-settings:"tnum"}
+.opt.none{opacity:.5}
+.fs .seg{width:max-content;max-width:100%;margin-top:6px}
+.fs .link{color:var(--accent);font-weight:600}
+dialog{width:min(560px,100%);max-width:100%;max-height:min(88dvh,820px);margin:auto auto 0;padding:0;border:0;border-radius:18px 18px 0 0;background:var(--page);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgb(15 9 30/.55)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:20px}
+.dh button{padding:8px 0 8px 16px;font-weight:600;color:var(--accent)}
+.db{overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;flex:1}
+.df{padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.df button{width:100%;padding:14px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-align:center}
+.st{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.st a{font-weight:600;text-decoration:none;font-size:16px}
+.st div{min-width:0;color:var(--mute)}
+.st div+div{text-align:right;flex:none}
+.st .bad{color:var(--ink);font-weight:600}
+#storesbody>h3{font-size:17px;margin:20px 0 6px}
+@media (min-width:600px){dialog{margin:auto;border-radius:16px}.name{font-size:18px}}
+@media (min-width:960px){
+  .fbtn{display:none}
+  .page{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 48px}
+  #side{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto;align-self:start;padding:0 10px 0 4px;margin-left:-4px;scrollbar-width:thin}
+  #side .fs:first-child{padding-top:0}
+  .hit{padding:15px 0}
+  .mats .slide,.dots{flex-wrap:wrap}
+}
+@media (hover:hover){
+  .hit:hover .name,.link:hover,.also a:hover,.st a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:currentColor;text-decoration-thickness:1px}
+  .cols a:hover,.more:hover{background:var(--line)}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Fila<span>Oz</span></h1>
-  <p class="sub">Filament prices per kg from Australian stores.</p>
+<header class="band top"><div class="in">
+  <h1 class="mark" aria-label="FilaOz"><span aria-hidden="true">Fila</span><i></i><span aria-hidden="true">z</span></h1>
+  <div class="views" role="group" aria-label="Where the prices come from">
+    <button type="button" data-view="shops" aria-pressed="true">Shops</button>
+    <button type="button" data-view="ebay" aria-pressed="false">eBay</button>
+  </div>
+</div></header>
+<div class="band find"><div class="in">
+  <label class="sr" for="q">Search filament</label>
+  <input id="q" type="search" placeholder="Brand, type or colour" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+  <button type="button" class="fbtn" id="fopen">Filters<b id="fnum" hidden></b></button>
+</div></div>
+<div class="band mats"><div class="in"><div class="slide" id="mats" role="group" aria-label="Material"></div></div></div>
 
-  <input id="q" type="search" placeholder="Search filament or colour" autocomplete="off" enterkeyhint="search">
-
-  <div class="label">Material</div>
-  <div class="chips" id="mats"></div>
-  <div class="label">Store</div>
-  <div class="chips" id="stores"></div>
-  <div class="label">Pack</div>
-  <div class="seg" id="pack" role="group" aria-label="Pack size"></div>
-
-  <details>
-    <summary>More filters and settings</summary>
-    <div class="grid2">
-      <div><label for="sort">Sort by</label>
-        <select id="sort">
-          <option value="pk">Price $/kg</option>
-          <option value="price">Pack price</option>
-          <option value="off">Biggest discount</option>
-        </select></div>
-      <div><label for="dia">Diameter</label>
-        <select id="dia"><option value="1.75">1.75 mm</option><option value="">Any</option><option value="2.85">2.85 mm</option></select></div>
-      <div><label for="fin">Finish</label>
-        <select id="fin"><option value="">Any</option></select></div>
+<main class="in page">
+  <aside id="side" aria-label="Filters"></aside>
+  <div>
+    <div class="slide dots" id="dots" role="group" aria-label="Colour"></div>
+    <div class="tools">
+      <div class="seg" id="size" role="group" aria-label="Pack size"></div>
+      <label class="sort"><span class="sr">Sort by</span><select id="sort">
+        <option value="pk">Cheapest per kg</option><option value="pay">Least to pay</option><option value="off">Biggest saving</option>
+      </select></label>
     </div>
-    <label class="toggle"><input type="checkbox" id="instock" checked> In stock only</label>
-    <label class="toggle"><input type="checkbox" id="norefill"> Hide refills (no spool)</label>
-    <label class="toggle"><input type="checkbox" id="unk"> Include listings with unknown weight</label>
+    <div class="note" id="ebay" hidden></div>
+    <div class="pills" id="pills" hidden></div>
+    <p class="sum" aria-live="polite"><strong id="count">Loading prices</strong><button type="button" class="link" id="status" hidden></button></p>
+    <ul class="list" id="list"></ul>
+    <button type="button" class="more" id="more" hidden>Show more</button>
+    <footer>
+      <p id="foot">Prices come straight from each store's website, twice a day. Postage isn't included for shops, so check the total at the checkout.</p>
+      <p>Can't find it? Search these yourself:</p>
+      <div class="out" id="out"></div>
+      <p>FilaOz isn't connected with any store or brand.</p>
+    </footer>
+  </div>
+</main>
 
-    <p class="note" id="fxnote"></p>
-  </details>
-
-  <div id="status"></div>
-  <div class="count" id="count"></div>
-  <div id="list"></div>
-  <button class="more" id="more" hidden>Show more</button>
-
-  <div class="also" id="also"></div>
-
-  <footer>
-    Prices are scanned twice a day from each store's public product feed, so check the final price and stock at the store.
-    Prices exclude shipping, coupons and account discounts.
-    "Est." weight means the pack size was inferred from the shipping weight. Not affiliated with any store or brand.
-  </footer>
-</div>
+<dialog id="sheet" aria-labelledby="sheet-h">
+  <div class="dh"><h2 id="sheet-h">Filters</h2><button type="button" id="fclear">Clear all</button></div>
+  <div class="db" id="sheetbody"></div>
+  <div class="df"><button type="button" id="fdone">Show products</button></div>
+</dialog>
+<dialog id="stores" aria-labelledby="stores-h">
+  <div class="dh"><h2 id="stores-h">Stores</h2><button type="button" id="sclose">Close</button></div>
+  <div class="db" id="storesbody"></div>
+</dialog>
+<div id="filters"></div>
+<noscript>FilaOz needs JavaScript to show prices.</noscript>
 
 <script>
-const REPO = 'elijahjohnsonaus-bot/filament';
-const DATA_URLS = ['https://raw.githubusercontent.com/' + REPO + '/main/data.json', 'data.json'];
-const PAGE = 60;
+'use strict';
+const PRICE_URLS = ['prices.json', 'https://raw.githubusercontent.com/elijahjohnsonaus-bot/filament/data/prices.json'];
+const PAGE = 40;
+const FAMILIES = [['K', 'Black', '#17181b'], ['W', 'White', '#f6f6f3'], ['S', 'Grey and silver', '#9a9da4'], ['R', 'Red', '#d3262b'], ['O', 'Orange', '#f0761e'], ['Y', 'Yellow and gold', '#f4cd1c'], ['G', 'Green', '#2f9a4b'],
+  ['B', 'Blue', '#2165c9'], ['V', 'Purple', '#7a45b8'], ['P', 'Pink', '#f283b0'], ['N', 'Brown and beige', '#8a6244'], ['C', 'Clear and natural', 'clear'], ['M', 'More than one colour', 'many']];
+const SIZES = [['', 'Any size'], ['one', '1 roll'], ['bulk', 'Bulk']];
+const KINDS = [['brand', "Brands' own stores"], ['shop', 'Australian shops'], ['overseas', 'Shipped from overseas']];
+const MANY = ['#d3262b', '#f0761e', '#f4cd1c', '#2f9a4b', '#2165c9', '#7146b6'];
 
 const $ = (id) => document.getElementById(id);
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('filaoz:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('filaoz:' + k, JSON.stringify(v)); } catch {} },
-};
-
-let DATA = null;
-let shown = PAGE;
-const state = {
-  q: '',
-  mats: new Set(),
-  stores: new Set(),
-  sort: ['pk', 'price', 'off'].includes(store.get('sort', 'pk')) ? store.get('sort', 'pk') : 'pk',
-  dia: store.get('dia', '1.75'),
-  fin: '',
-  pack: ['', 'single', 'bundle'].includes(store.get('pack', '')) ? store.get('pack', '') : '',
-  instock: store.get('instock', true),
-  norefill: store.get('norefill', false),
-  unk: store.get('unk', false),
-};
-
-const money = (n) => '$' + (n >= 100 ? n.toFixed(0) : n.toFixed(2));
-const ago = (iso) => {
-  if (!iso) return 'never';
-  const h = (Date.now() - new Date(iso)) / 36e5;
-  if (h < 1) return 'under an hour ago';
-  if (h < 24) return Math.round(h) + ' h ago';
-  return Math.round(h / 24) + ' d ago';
-};
-
-async function load() {
-  let lastErr;
-  for (const url of DATA_URLS) {
-    try {
-      const res = await fetch(url, { cache: 'no-cache' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      DATA = await res.json();
-      return;
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
-}
-
-function compute(x) {
-  return { sub: x.p, pk: x.pk, off: x.cp ? 1 - x.p / x.cp : 0 };
-}
-
-function filtered() {
-  const q = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const out = [];
-  for (const x of DATA.items) {
-    if (state.mats.size && !state.mats.has(x.m)) continue;
-    if (state.stores.size && !state.stores.has(x.s)) continue;
-    if (state.instock && !x.a) continue;
-    if (state.norefill && x.r) continue;
-    if (!state.unk && !x.kg) continue;
-    if (state.dia && x.d && String(x.d) !== state.dia) continue;
-    if (state.fin && !x.f.includes(state.fin)) continue;
-    if (state.pack && x.kg) {
-      if (state.pack === 'single' && x.kg > 1.5) continue;
-      if (state.pack === 'bundle' && x.kg < 2) continue;
-    }
-    if (q.length) {
-      const hay = (x.t + ' ' + x.v + ' ' + x.c + ' ' + x.m + ' ' + x.f.join(' ')).toLowerCase();
-      if (!q.every((w) => hay.includes(w))) continue;
-    }
-    out.push({ x, c: compute(x) });
-  }
-  const key = state.sort;
-  out.sort((a, b) => {
-    if (key === 'off') return b.c.off - a.c.off;
-    if (key === 'price') return a.c.sub - b.c.sub;
-    return (a.c.pk ?? 1e9) - (b.c.pk ?? 1e9);
-  });
-  return out;
-}
-
-function el(tag, cls, text) {
+function h(tag, props, ...kids) {
   const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'bg') e.style.background = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.flat().filter((x) => x != null && x !== false));
   return e;
 }
-
-function card({ x, c }) {
-  const a = el('a', 'card' + (x.a ? '' : ' oos'));
-  a.href = x.u; a.target = '_blank'; a.rel = 'noopener';
-
-  const img = el('img', 'thumb');
-  img.loading = 'lazy'; img.alt = ''; img.width = 56; img.height = 56;
-  if (x.i) img.src = x.i; else img.style.visibility = 'hidden';
-  img.onerror = () => { img.style.visibility = 'hidden'; };
-  a.append(img);
-
-  const mid = el('div', 'main');
-  mid.append(el('div', 't', x.t));
-  const bits = [x.v && x.v !== x.c ? x.v : '', x.c].filter(Boolean);
-  const sizeTxt = x.kg ? (x.kg >= 1 ? x.kg + ' kg' : Math.round(x.kg * 1000) + ' g') + (x.e && x.kg !== 1 ? ' (est.)' : '') : 'weight unknown';
-  mid.append(el('div', 'meta', [...bits, sizeTxt, x.d ? x.d + ' mm' : ''].filter(Boolean).join(' · ')));
-  const tags = el('div', 'tags');
-  const s = DATA.stores.find((z) => z.key === x.s);
-  tags.append(el('span', 'tag store', s ? s.name : x.s));
-  tags.append(el('span', 'tag', x.m));
-  x.f.slice(0, 3).forEach((f) => tags.append(el('span', 'tag', f)));
-  if (x.x) tags.append(el('span', 'tag out', 'Unverified'));
-  if (x.r) tags.append(el('span', 'tag refill', 'Refill'));
-  if (c.off >= 0.05) tags.append(el('span', 'tag off', Math.round(c.off * 100) + '% off'));
-  if (!x.a) tags.append(el('span', 'tag out', 'Out of stock'));
-  a.append(mid);
-
-  const right = el('div', 'price');
-  const big = el('div', 'pk');
-  const v = c.pk;
-  if (v != null) { big.append(document.createTextNode(money(v))); const sm = el('small', null, '/kg'); big.append(sm); }
-  else big.append(el('small', null, 'no $/kg'));
-  right.append(big);
-  const pp = el('div', 'pp');
-  pp.textContent = money(x.p); if (x.cp) { pp.append(' '); pp.append(el('s', null, money(x.cp))); }
-  right.append(pp);
-  a.append(right);
-  a.append(tags);
-  return a;
+const money = (n) => '$' + n.toFixed(2).replace(/\.00$/, '');
+const weight = (kg) => (kg < 1 ? Math.round(kg * 1000) + ' g' : +kg.toFixed(2) + ' kg');
+const plain = (s) => String(s || '').toLowerCase().replace(/\bgray\b/g, 'grey').replace(/\bcolor\b/g, 'colour');
+const count = (n, one, many = one + 's') => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
+const safe = (u) => (/^https:\/\//.test(u) ? u : '#');
+function ago(iso) {
+  const m = (Date.now() - Date.parse(iso)) / 6e4;
+  if (!(m >= 0)) return 'just now';
+  if (m < 60) return `${Math.max(1, Math.round(m))} min ago`;
+  if (m < 60 * 36) return `${Math.round(m / 60)} h ago`;
+  return `${Math.round(m / 1440)} days ago`;
 }
 
-function alsoLinks() {
-  let t = state.q.trim() || 'pla';
-  if (!/filament/i.test(t)) t += ' filament';
-  const e = encodeURIComponent(t + ' 1kg');
-  const box = $('also');
-  box.replaceChildren();
-  box.append(el('div', null, 'Not in the list? Search these for "' + t + '" (no price feed, so check the price per kg yourself)'));
-  const row = el('div', 'row');
-  [
-    ['Amazon AU', 'https://www.amazon.com.au/s?k=' + e],
-    ['eBay AU', 'https://www.ebay.com.au/sch/i.html?_nkw=' + e + '&_sacat=183065&LH_BIN=1&_sop=15'],
-    ['AliExpress', 'https://www.aliexpress.com/w/wholesale-' + encodeURIComponent(t + ' 1kg').replace(/%20/g, '-') + '.html'],
-  ].forEach(([n, u]) => { const a = el('a', null, n); a.href = u; a.target = '_blank'; a.rel = 'noopener'; row.append(a); });
-  box.append(row);
+// ------------------------------------------------------------------ what's picked, remembered on this phone
+
+const DEFAULTS = { m: [], b: [], f: [], s: [], size: '', sort: 'pk', dia: '1.75', spool: '', sale: false };
+const saved = (() => { try { return JSON.parse(localStorage.getItem('filaoz:v2')) || {}; } catch { return {}; } })();
+const S = { ...DEFAULTS, ...saved, q: '', col: '', view: 'shops' };
+for (const k of ['m', 'b', 'f', 's']) S[k] = new Set(Array.isArray(S[k]) ? S[k] : []);
+function save() {
+  const out = {};
+  for (const k of Object.keys(DEFAULTS)) out[k] = S[k] instanceof Set ? [...S[k]] : S[k];
+  try { localStorage.setItem('filaoz:v2', JSON.stringify(out)); } catch { /* private tab */ }
 }
 
-function render() {
-  alsoLinks();
-  const list = filtered();
-  const box = $('list');
-  box.replaceChildren();
+// ------------------------------------------------------------------ data
+
+let D = null; // shop prices
+let E = null; // eBay prices
+let STORE = {};
+let LINES = new Map(); // same product line -> the cards that sell it
+let shown = PAGE;
+let fetchedAt = 0;
+let offline = false;
+
+const SKIP_WORDS = new Set(['refill', 'refills', 'with', 'reusable', 'spool', 'series', 'the', 'new', 'for', 'value', 'package', 'special']);
+function lineKey(g) {
+  if (!g.b) return '';
+  const own = new Set(plain(g.b).split(/\s+/));
+  const words = [...new Set(plain(g.t).replace(/[^a-z0-9+]+/g, ' ').trim().split(' '))].filter((w) => !own.has(w) && !SKIP_WORDS.has(w) && !/^v\d/.test(w)).sort();
+  return words.length ? [g.b, words.join(' '), g.m, g.r ? 1 : 0, g.kg > 1.5 ? 1 : 0].join('|') : '';
+}
+function prepare(groups, where) {
+  for (const g of groups) {
+    g.f = g.f || [];
+    g.pay = g.p + (g.sh || 0);
+    g.off = g.cp > g.p ? 1 - g.p / g.cp : 0;
+    g.hay = plain([g.t, g.b, g.m, g.f.join(' '), g.o, where(g), g.r ? 'refill' : ''].join(' '));
+  }
+}
+async function getJSON(url) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r;
+}
+async function loadPrices() {
+  for (const u of PRICE_URLS) {
+    try {
+      const r = await getJSON(u);
+      const copy = r.clone();
+      const j = await r.json();
+      if (j.schema !== 2 || !j.groups?.length) continue;
+      try { (await caches.open('filaoz')).put('prices', copy); } catch { /* no cache here */ }
+      offline = false;
+      return j;
+    } catch { /* try the next place */ }
+  }
+  try { const r = await (await caches.open('filaoz')).match('prices'); if (r) { offline = true; return await r.json(); } } catch { /* nothing kept */ }
+  throw new Error('no prices');
+}
+async function refresh() {
+  const [prices, ebay] = await Promise.all([loadPrices(), getJSON('ebay.json').then((r) => r.json()).catch(() => null)]);
+  D = prices;
+  E = ebay?.groups?.length ? ebay : D.ebayManual?.groups?.length ? { ...D.ebayManual, byHand: true } : null;
+  STORE = Object.fromEntries(D.stores.map((s) => [s.key, s]));
+  prepare(D.groups, (g) => STORE[g.s]?.name);
+  if (E) prepare(E.groups, () => 'ebay');
+  LINES = new Map();
+  for (const g of D.groups) { g.key = lineKey(g); if (g.key) { if (!LINES.has(g.key)) LINES.set(g.key, []); LINES.get(g.key).push(g); } }
+  fetchedAt = Date.now();
+}
+const rows = () => (S.view === 'ebay' ? E?.groups || [] : D.groups);
+const linkOf = (g, c) => safe(c[1].startsWith('http') ? c[1] : (STORE[g.s]?.base || '') + c[1]);
+
+// ------------------------------------------------------------------ filtering
+
+let words = [];
+function fits(g, skip) {
+  if (skip !== 'm' && S.m.size && !S.m.has(g.m)) return false;
+  if (skip !== 'b' && S.b.size && !S.b.has(g.b || '-')) return false;
+  if (skip !== 'f' && S.f.size && ![...S.f].every((f) => g.f.includes(f))) return false;
+  if (S.view === 'shops' && skip !== 's' && S.s.size && !S.s.has(g.s)) return false;
+  if (S.dia && g.d && String(g.d) !== S.dia) return false;
+  if (S.size === 'one' && g.kg > 1.5) return false;
+  if (S.size === 'bulk' && g.kg < 2) return false;
+  if (S.spool === 'spool' && g.r) return false;
+  if (S.spool === 'refill' && !g.r) return false;
+  if (S.sale && g.off < 0.05) return false;
+  return true;
+}
+// The colours of a card that fit the search and the colour dot. None means the card doesn't fit.
+function hits(g) {
+  let c = g.c;
+  if (S.col) c = c.filter((x) => x[3] === S.col);
+  if (words.length && c.length) {
+    const left = words.filter((w) => !g.hay.includes(w));
+    if (left.length) c = c.filter((x) => { const n = plain(x[0]); return left.every((w) => n.includes(w)); });
+  }
+  return c;
+}
+function results() {
+  words = plain(S.q).split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const g of rows()) { if (!fits(g)) continue; const c = hits(g); if (c.length) out.push({ g, c }); }
+  const by = { pk: (a, b) => a.g.pk - b.g.pk, pay: (a, b) => a.g.pay - b.g.pay || a.g.pk - b.g.pk, off: (a, b) => b.g.off - a.g.off || a.g.pk - b.g.pk }[S.sort];
+  return out.sort(by);
+}
+
+// ------------------------------------------------------------------ drawing
+
+const goodSwatch = (s) => (/^(?:#[0-9a-f]{6}(?:\/#[0-9a-f]{6})*|many)$/.test(s) ? s : '');
+const parts = (s) => (s === 'many' ? MANY : goodSwatch(s) ? s.split('/') : ['var(--unk)']);
+function dot(s) {
+  if (s === 'clear') return 'linear-gradient(135deg,#fff 42%,#aebcc4 42% 58%,#fff 58%)';
+  const p = parts(s);
+  return p.length === 1 ? p[0] : `conic-gradient(${p.map((c, i) => `${c} ${(360 / p.length) * i}deg ${(360 / p.length) * (i + 1)}deg`).join(',')})`;
+}
+const ORDER = 'KSWNROYGBVPCM';
+function coil(g, colours) {
+  const cs = [...colours].sort((a, b) => ORDER.indexOf(a[3] || 'K') - ORDER.indexOf(b[3] || 'K')).slice(0, 60);
+  const stops = [];
+  let at = 0;
+  for (const c of cs) { const p = parts(c[2]); for (const col of p) { const from = at; at += 360 / cs.length / p.length; stops.push(`${col} ${from.toFixed(2)}deg ${at.toFixed(2)}deg`); } }
+  return h('span', { class: 'coil' + (g.r ? '' : ' sp'), 'aria-hidden': 'true' }, h('i', { bg: stops.length === 1 ? stops[0].split(' ')[0] : `conic-gradient(${stops.join(',')})` }));
+}
+function ticket(v) {
+  const [d, c] = v.toFixed(2).split('.');
+  return h('span', { class: 'tick', 'aria-hidden': 'true' }, '$' + d, h('sup', null, c));
+}
+function packText(g) {
+  const w = weight(g.kg);
+  if (g.sh != null) return `${w} for ${money(g.p)} + ${g.sh ? money(g.sh) + ' postage' : 'free postage'}`;
+  if (Math.abs(g.kg - 1) < 0.001) return g.r ? '1 kg refill' : '1 kg roll';
+  return `${w}${g.r ? ' of refills' : ''} for ${money(g.p)}`;
+}
+function colourText(r) {
+  const named = r.c.filter((c) => c[0]);
+  if (r.c.length === 1) return named.length ? named[0][0] : '';
+  return count(r.c.length, 'colour').replace(' ', '\u00a0');
+}
+// Each part moves to the next line whole instead of splitting in the middle.
+const units = (...texts) => texts.filter(Boolean).flatMap((t, i, all) => [i ? ' ' : '', h('span', { class: 'u' }, t + (i < all.length - 1 ? ',' : ''))]);
+function shopText(g) {
+  if (S.view === 'ebay') return '';
+  const s = STORE[g.s];
+  return s?.kind === 'overseas' ? `${s.name}, ${s.place.charAt(0).toLowerCase() + s.place.slice(1)}` : s?.name || '';
+}
+let uid = 0;
+function row(r) {
+  const { g } = r;
+  const id = 'd' + ++uid;
+  const li = h('li', { class: 'row' });
+  const shop = shopText(g);
+  const btn = h('button', { class: 'hit', type: 'button', 'aria-expanded': 'false', 'aria-controls': id, onclick: () => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!open));
+    li.classList.toggle('open', !open);
+    if (open) li.lastChild.remove(); else li.append(detail(r, id));
+  } },
+  coil(g, r.c),
+  h('span', { class: 'what' },
+    h('span', { class: 'name' }, g.t, g.o ? h('span', { class: 'pack' }, g.o) : null),
+    shop ? h('span', { class: 'shop' }, shop) : null,
+    h('span', { class: 'pack' }, units(packText(g), colourText(r)))),
+  h('span', { class: 'cost' },
+    ticket(g.pk), h('span', { class: 'sr' }, money(g.pk)), h('span', null, g.sh != null ? 'per kg, posted' : 'per kg'),
+    g.off >= 0.05 ? h('span', { class: 'off' }, Math.round(g.off * 100) + '% off') : null));
+  li.append(btn);
+  return li;
+}
+// Ask each store's image host for a small copy.
+const picture = (u) => (/^https:\/\/cdn\.shopify\.com\//.test(u) ? u + '?width=240' : /^https:\/\/store\.bblcdn\.com\/[^?]+\.(?:jpe?g|png|webp)$/i.test(u) ? u + '__op__resize,m_lfit,w_240__op__format,f_auto__op__quality,q_80' : u);
+function colourLinks(g, list) {
+  return list.map((c) => h('a', { href: linkOf(g, c), target: '_blank', rel: 'noopener' }, h('i', { bg: dot(c[2]), 'aria-hidden': 'true' }), c[0] || 'Open'));
+}
+function detail(r, id) {
+  const { g } = r;
+  const s = STORE[g.s];
+  const ebay = S.view === 'ebay';
+  const shop = ebay ? 'eBay' : s?.name || 'the store';
+  const facts = [];
+  facts.push(ebay
+    ? `${money(g.p)} for ${weight(g.kg)}${g.sh == null ? ". Postage wasn't shown, so add it yourself." : g.sh ? `, plus ${money(g.sh)} postage to 2527.` : ' with free postage.'}`
+    : `${money(g.p)} for ${weight(g.kg)}${g.cp ? `, down from ${money(g.cp)}` : ''}. Postage is extra.`);
+  if (g.n) facts.push(`${g.n} to get this price.`);
+  if (g.r) facts.push("This is a refill. It doesn't come with a spool.");
+  if (g.e) facts.push(`The store's price list doesn't give the weight, so ${weight(g.kg)} is a guess from the shipping weight. Check it on the product page.`);
+  if (g.d && g.d !== 1.75) facts.push(`${g.d} mm filament. It won't fit a 1.75 mm printer.`);
+  if (!ebay && s?.fx) facts.push(`Priced in US dollars. Converted at US$1 to A$${s.fx.toFixed(2)}.`);
+  if (!ebay && s && !s.ok && s.scannedAt) facts.push(`${s.name} couldn't be read last time, so this price is from ${ago(s.scannedAt)}.`);
+
+  const box = h('div', { class: 'detail', id });
+  box.append(h('div', { class: 'facts' },
+    g.i ? h('img', { src: picture(safe(g.i)), alt: '', width: 84, height: 84, loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (e) => e.target.remove() }) : null,
+    h('div', null, facts.map((t) => h('p', null, t)))));
+
+  const rest = g.c.filter((c) => !r.c.includes(c));
+  if (g.c.length === 1) box.append(h('a', { class: 'go', href: linkOf(g, g.c[0]), target: '_blank', rel: 'noopener' }, `Open ${ebay ? 'on' : 'at'} ${shop}`));
+  else {
+    const all = [...r.c, ...rest];
+    const grid = h('div', { class: 'cols' }, colourLinks(g, all.slice(0, 12)));
+    box.append(h('h3', null, `Pick a colour to open it ${ebay ? 'on' : 'at'} ${shop}`), grid);
+    if (all.length > 12) { const b = h('button', { type: 'button', class: 'more', onclick: () => { grid.append(...colourLinks(g, all.slice(12))); b.remove(); } }, `Show all ${all.length} colours`); box.append(b); }
+  }
+  if (g.z) box.append(h('p', { class: 'small' }, `${count(g.z, 'other colour')} ${g.z === 1 ? 'is' : 'are'} sold out.`));
+
+  if (!ebay && g.key) {
+    const best = new Map();
+    for (const o of LINES.get(g.key) || []) if (o.s !== g.s && !(best.get(o.s)?.pk <= o.pk)) best.set(o.s, o);
+    const others = [...best.values()].sort((a, b) => a.pk - b.pk).slice(0, 6);
+    if (others.length) box.append(h('h3', null, 'The same filament elsewhere'), h('ul', { class: 'also' }, others.map((o) => h('li', null, h('a', { href: linkOf(o, o.c[0]), target: '_blank', rel: 'noopener' },
+      h('span', null, STORE[o.s]?.name, h('em', null, units(packText(o), o.c.length > 1 ? count(o.c.length, 'colour') : o.c[0][0]))), h('b', null, `${money(o.pk)}/kg`))))));
+  }
+  return box;
+}
+
+// ------------------------------------------------------------------ controls
+
+function press(box, options, current, pick, make) {
+  box.replaceChildren(...options.map(([v, label, extra]) => h('button', { type: 'button', 'aria-pressed': String(current(v)), 'aria-label': make ? label : null, title: make ? label : null, onclick: () => { pick(v); change(); } }, make ? make(extra) : label)));
+}
+function drawControls() {
+  const tally = {};
+  for (const g of rows()) tally[g.m] = (tally[g.m] || 0) + 1;
+  const mats = Object.keys(tally).sort((a, b) => (a === 'Other') - (b === 'Other') || tally[b] - tally[a]);
+  for (const m of S.m) if (!mats.includes(m)) mats.push(m);
+  press($('mats'), [['', 'All'], ...mats.map((m) => [m, m])], (v) => (v ? S.m.has(v) : !S.m.size), (v) => { if (!v) S.m.clear(); else if (!S.m.delete(v)) S.m.add(v); });
+  const at = $('dots').scrollLeft;
+  press($('dots'), FAMILIES, (v) => S.col === v, (v) => { S.col = S.col === v ? '' : v; }, (c) => h('i', { bg: dot(c) }));
+  $('dots').scrollLeft = at;
+  press($('size'), SIZES, (v) => S.size === v, (v) => { S.size = v; });
+  $('sort').value = S.sort;
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
+}
+
+const FACETS = [];
+function facet(key, title, options, { limit = 99, heads = null } = {}) {
+  const lines = new Map();
+  let all = false;
+  const body = h('div');
+  const toggle = h('button', { type: 'button', class: 'link', onclick: () => { all = !all; sync(); } });
+  const make = ([v, label]) => {
+    const input = h('input', { type: 'checkbox', onchange: () => { if (!S[key].delete(v)) S[key].add(v); change(); } });
+    const num = h('em');
+    const el = h('label', { class: 'opt' }, input, h('span', null, label), num);
+    lines.set(v, { el, input, num });
+    return el;
+  };
+  if (heads) for (const [hk, hl] of heads) { const of = options.filter((o) => o[2] === hk); if (of.length) body.append(h('h4', null, hl), ...of.map(make)); } else body.append(...options.map(make));
+  function sync() {
+    const n = {};
+    for (const g of rows()) { if (!fits(g, key) || !hits(g).length) continue; for (const v of key === 'f' ? g.f : [key === 'b' ? g.b || '-' : g.s]) n[v] = (n[v] || 0) + 1; }
+    let i = 0;
+    for (const [v, l] of lines) { l.input.checked = S[key].has(v); l.num.textContent = n[v] || 0; l.el.classList.toggle('none', !n[v] && !S[key].has(v)); l.el.hidden = !(all || i < limit || S[key].has(v)); i++; }
+    toggle.hidden = lines.size <= limit;
+    toggle.textContent = all ? 'Show fewer' : `Show all ${lines.size}`;
+  }
+  FACETS.push(sync);
+  return h('section', { class: 'fs', 'data-facet': key }, h('h3', null, title), body, toggle);
+}
+function choice(title, key, options) {
+  const box = h('div', { class: 'seg', role: 'group', 'aria-label': title });
+  FACETS.push(() => press(box, options, (v) => S[key] === v, (v) => { S[key] = v; }));
+  return h('section', { class: 'fs' }, h('h3', null, title), box);
+}
+function buildFilters() {
+  const n = { b: {}, f: {} };
+  for (const g of [...D.groups, ...(E?.groups || [])]) { n.b[g.b || '-'] = (n.b[g.b || '-'] || 0) + 1; for (const f of g.f) n.f[f] = (n.f[f] || 0) + 1; }
+  const ranked = (o) => Object.keys(o).sort((a, b) => (a === '-') - (b === '-') || o[b] - o[a]);
+  FACETS.length = 0;
+  const sale = h('input', { type: 'checkbox', onchange: () => { S.sale = sale.checked; change(); } });
+  FACETS.push(() => { sale.checked = S.sale; });
+  $('filters').replaceChildren(
+    h('section', { class: 'fs' }, h('label', { class: 'opt' }, sale, h('span', null, 'Only reduced prices'))),
+    choice('Spool', 'spool', [['', 'Either'], ['spool', 'On a spool'], ['refill', 'Refill']]),
+    choice('Diameter', 'dia', [['1.75', '1.75 mm'], ['2.85', '2.85 mm'], ['', 'Any']]),
+    facet('b', 'Brand', ranked(n.b).map((b) => [b, b === '-' ? 'No brand given' : b]), { limit: 8 }),
+    facet('f', 'Finish', ranked(n.f).map((f) => [f, f]), { limit: 8 }),
+    facet('s', 'Store', D.stores.filter((s) => s.count).sort((a, b) => a.name.localeCompare(b.name)).map((s) => [s.key, s.name, s.kind]), { heads: KINDS }));
+}
+const wide = matchMedia('(min-width:960px)');
+function placeFilters() { (wide.matches ? $('side') : $('sheetbody')).append($('filters')); if (wide.matches && $('sheet').open) $('sheet').close(); }
+
+function clearAll() { for (const k of ['m', 'b', 'f', 's']) S[k].clear(); Object.assign(S, { dia: '1.75', spool: '', sale: false, size: '', col: '', q: '' }); $('q').value = ''; change(); }
+function drawPills() {
+  const on = [];
+  const add = (label, off) => on.push(h('button', { type: 'button', 'aria-label': `Remove ${label}`, onclick: () => { off(); change(); } }, label, h('i', { class: 'x' })));
+  if (S.col) add(FAMILIES.find((f) => f[0] === S.col)[1], () => { S.col = ''; });
+  for (const b of S.b) add(b === '-' ? 'No brand given' : b, () => S.b.delete(b));
+  for (const f of S.f) add(f, () => S.f.delete(f));
+  if (S.view === 'shops') for (const s of S.s) add(STORE[s]?.name || s, () => S.s.delete(s));
+  if (S.spool) add(S.spool === 'refill' ? 'Refill' : 'On a spool', () => { S.spool = ''; });
+  if (S.sale) add('Reduced', () => { S.sale = false; });
+  if (S.dia !== '1.75') add(S.dia ? S.dia + ' mm' : 'Any diameter', () => { S.dia = '1.75'; });
+  if (on.length > 1) on.push(h('button', { type: 'button', class: 'clear', onclick: clearAll }, 'Clear all'));
+  $('pills').hidden = !on.length;
+  $('pills').replaceChildren(...on);
+  const n = S.b.size + S.f.size + (S.view === 'shops' ? S.s.size : 0) + (S.spool ? 1 : 0) + (S.sale ? 1 : 0) + (S.dia !== '1.75' ? 1 : 0);
+  $('fnum').hidden = !n;
+  $('fnum').textContent = n;
+}
+
+// ------------------------------------------------------------------ store list and eBay note
+
+function drawStatus() {
+  const ok = D.stores.filter((s) => s.ok);
+  const latest = D.stores.map((s) => s.scannedAt).filter(Boolean).sort().pop();
+  $('status').hidden = S.view === 'ebay';
+  $('status').textContent = offline ? `offline, prices from ${ago(latest)}` : ok.length === D.stores.length ? `${D.stores.length} stores checked ${ago(latest)}` : `${ok.length} of ${D.stores.length} stores checked ${ago(latest)}`;
+  const line = (s) => h('div', { class: 'st' }, h('div', null, h('a', { href: safe(s.base), target: '_blank', rel: 'noopener' }, s.name), s.place ? h('div', null, s.place) : null),
+    h('div', null, s.ok ? h('div', null, s.count ? count(s.count, 'product') : 'Nothing in stock') : h('div', { class: 'bad' }, "Couldn't be read"), h('div', null, s.scannedAt ? (s.ok ? 'Checked ' : 'Prices from ') + ago(s.scannedAt) : 'Not read yet')));
+  $('storesbody').replaceChildren(...KINDS.flatMap(([k, title]) => { const of = D.stores.filter((s) => s.kind === k); return of.length ? [h('h3', null, title), ...of.map(line)] : []; }),
+    h('h3', null, 'Not in FilaOz'), h('p', { class: 'small' }, "These sell filament here too, but their websites turn price checkers away, so you'd need to look yourself: Amazon, Core Electronics, Jaycar, Bilby3D, PB Tech, Scorptec, PC Case Gear, Maker Store and eSUN's own store."));
+}
+function searchLinks() {
+  const q = S.q.trim() || [...S.m][0] || 'PLA';
+  const t = encodeURIComponent(/filament/i.test(q) ? q : q + ' filament');
+  return [['eBay', `https://www.ebay.com.au/sch/i.html?_nkw=${t}&_sacat=183065&LH_BIN=1&LH_PrefLoc=1&_sop=15&_stpos=2527`], ['Amazon', `https://www.amazon.com.au/s?k=${t}`], ['Core Electronics', `https://core-electronics.com.au/catalogsearch/result/?q=${t}`],
+    ['Jaycar', `https://www.jaycar.com.au/search?text=${t}`], ['AliExpress', `https://www.aliexpress.com/w/wholesale-${t.replace(/%20/g, '-')}.html`]];
+}
+function drawEbay() {
+  const on = S.view === 'ebay';
+  $('ebay').hidden = !on;
+  $('foot').textContent = on ? 'These are eBay listings from sellers in Australia, new items only. Check the listing before you buy.' : "Prices come straight from each store's website, twice a day. Postage isn't included for shops, so check the total at the checkout.";
+  if (!on) return;
+  const link = (t) => h('a', { href: searchLinks()[0][1], target: '_blank', rel: 'noopener' }, t);
+  $('ebay').replaceChildren(h('h2', null, 'eBay Australia'), E
+    ? h('p', null, `Each price includes postage to 2527. ${E.byHand ? 'Checked by hand' : 'Checked'} ${ago(E.checkedAt)}. `, link('Search eBay yourself'))
+    : h('p', null, "There are no eBay prices yet. They'll show up here once the eBay keys are added. ", link('Search eBay yourself')));
+}
+
+// ------------------------------------------------------------------ putting it together
+
+let list = [];
+function drawList() {
+  list = results();
   const slice = list.slice(0, shown);
-  const frag = document.createDocumentFragment();
-  slice.forEach((r) => frag.append(card(r)));
-  box.append(frag);
-  if (!list.length) box.append(el('div', 'empty', 'No matches. Try clearing a filter.'));
-  $('count').textContent = list.length ? 'Showing ' + slice.length + ' of ' + list.length + ' listings' : '';
+  $('list').replaceChildren(...slice.map(row));
+  $('count').textContent = count(list.length, 'product');
+  $('fdone').textContent = list.length ? `Show ${count(list.length, 'product')}` : 'Nothing matches';
   $('more').hidden = slice.length >= list.length;
+  if (!list.length && rows().length) $('list').append(h('li', { class: 'empty' }, h('h2', null, 'Nothing in stock matches'), h('p', null, 'Try a shorter search or fewer filters.'), h('button', { type: 'button', class: 'go', onclick: clearAll }, 'Clear everything')));
+  $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
 }
+function draw() { drawControls(); drawEbay(); drawList(); drawPills(); drawStatus(); for (const f of FACETS) f(); }
+function change() { shown = PAGE; save(); draw(); }
 
-function packSeg() {
-  const box = $('pack');
-  box.replaceChildren();
-  [['', 'Any'], ['single', 'Single roll'], ['bundle', 'Bundle']].forEach(([val, text]) => {
-    const b = el('button', null, text);
-    b.type = 'button';
-    b.setAttribute('aria-pressed', state.pack === val);
-    b.onclick = () => { state.pack = val; store.set('pack', val); packSeg(); shown = PAGE; render(); };
-    box.append(b);
-  });
+let typing = 0;
+$('q').addEventListener('input', (e) => { S.q = e.target.value; clearTimeout(typing); typing = setTimeout(() => { shown = PAGE; drawList(); drawEbay(); for (const f of FACETS) f(); }, 120); });
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+$('sort').addEventListener('change', (e) => { S.sort = e.target.value; change(); });
+$('more').addEventListener('click', () => { const from = shown; shown += PAGE; $('list').append(...list.slice(from, shown).map(row)); $('more').hidden = shown >= list.length; });
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => { S.view = b.dataset.view; change(); scrollTo(0, 0); });
+$('fopen').addEventListener('click', () => $('sheet').showModal());
+$('fclear').addEventListener('click', clearAll);
+$('fdone').addEventListener('click', () => $('sheet').close());
+$('status').addEventListener('click', () => $('stores').showModal());
+$('sclose').addEventListener('click', () => $('stores').close());
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+wide.addEventListener('change', placeFilters);
+placeFilters();
+
+async function start() {
+  try { await refresh(); } catch {
+    $('count').textContent = '';
+    $('list').replaceChildren(h('li', { class: 'empty' }, h('h2', null, "Prices didn't load"), h('p', null, 'Check your connection, then try again.'), h('button', { type: 'button', class: 'go', onclick: start }, 'Try again')));
+    return;
+  }
+  buildFilters();
+  draw();
 }
+start();
 
-function chips(id, values, set, label) {
-  const box = $(id);
-  box.replaceChildren();
-  const all = el('button', 'chip', 'All');
-  all.setAttribute('aria-pressed', set.size === 0);
-  all.onclick = () => { set.clear(); chips(id, values, set, label); shown = PAGE; render(); };
-  box.append(all);
-  values.forEach(([val, text]) => {
-    const b = el('button', 'chip', text);
-    b.setAttribute('aria-pressed', set.has(val));
-    b.onclick = () => { set.has(val) ? set.delete(val) : set.add(val); chips(id, values, set, label); shown = PAGE; render(); };
-    box.append(b);
-  });
-}
-
-function banner() {
-  const box = $('status');
-  box.replaceChildren();
-  const bad = DATA.stores.filter((s) => !s.ok);
-  bad.forEach((s) => box.append(el('div', 'banner bad', s.name + ' failed its last scan (' + (s.error || 'unknown error') + '). Showing older prices from ' + ago(s.scannedAt) + '.')));
-  const stale = DATA.stores.filter((s) => s.ok && s.scannedAt && Date.now() - new Date(s.scannedAt) > 36 * 36e5);
-  stale.forEach((s) => box.append(el('div', 'banner', s.name + ' prices are ' + ago(s.scannedAt) + ' old.')));
-  const unv = DATA.stores.filter((s) => s.unverified);
-  if (unv.length) box.append(el('div', 'banner', unv.map((s) => s.name).join(', ') + ' prices are read from the listing pages by an agent, so check the price on the page before you buy.'));
-  DATA.stores.filter((s) => s.ok && s.fx).forEach((s) => box.append(el('div', 'banner', s.name + ' only shows ' + s.currency + ' prices, so they are converted at ' + s.currency + ' 1 = A$' + s.fx.toFixed(2) + '.')));
-  const upd = DATA.stores.map((s) => s.name + ' ' + ago(s.scannedAt)).join(' · ');
-  $('fxnote').textContent = 'Last checked: ' + upd;
-}
-
-function init() {
-  const mats = {}; const fins = {};
-  DATA.items.forEach((x) => { mats[x.m] = (mats[x.m] || 0) + 1; x.f.forEach((f) => (fins[f] = (fins[f] || 0) + 1)); });
-  const matList = Object.entries(mats).sort((a, b) => b[1] - a[1]).map(([m]) => [m, m]);
-  chips('mats', matList, state.mats);
-  chips('stores', DATA.stores.map((s) => [s.key, s.name]), state.stores);
-  const fin = $('fin');
-  Object.entries(fins).sort((a, b) => b[1] - a[1]).forEach(([f]) => { const o = el('option', null, f); o.value = f; fin.append(o); });
-
-  $('sort').value = state.sort; $('dia').value = state.dia;
-  $('instock').checked = state.instock; $('norefill').checked = state.norefill; $('unk').checked = state.unk;
-
-  $('q').addEventListener('input', (e) => { state.q = e.target.value; shown = PAGE; render(); });
-  $('sort').onchange = (e) => { state.sort = e.target.value; store.set('sort', state.sort); render(); };
-  $('dia').onchange = (e) => { state.dia = e.target.value; store.set('dia', state.dia); shown = PAGE; render(); };
-  $('fin').onchange = (e) => { state.fin = e.target.value; shown = PAGE; render(); };
-  $('instock').onchange = (e) => { state.instock = e.target.checked; store.set('instock', state.instock); shown = PAGE; render(); };
-  $('norefill').onchange = (e) => { state.norefill = e.target.checked; store.set('norefill', state.norefill); shown = PAGE; render(); };
-  $('unk').onchange = (e) => { state.unk = e.target.checked; store.set('unk', state.unk); shown = PAGE; render(); };
-  $('more').onclick = () => { shown += PAGE; render(); };
-
-  packSeg(); banner(); render();
-}
-
-load().then(init).catch((e) => {
-  $('status').append(el('div', 'banner bad', 'Could not load prices (' + e.message + '). Pull down to retry in a minute.'));
+// An app left open on the Home Screen: get new prices when it comes back, and the newest app after half a day.
+const openedAt = Date.now();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !D) return;
+  if (Date.now() - openedAt > 12 * 36e5) { location.reload(); return; }
+  if (Date.now() - fetchedAt < 36e5 || document.querySelector('.open,dialog[open]')) return;
+  try { await refresh(); buildFilters(); draw(); } catch { /* keep what's on screen */ }
 });
 </script>
 </body>

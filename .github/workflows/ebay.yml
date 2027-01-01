@@ -1,0 +1,33 @@
+# Reads eBay AU through eBay's own API and hands the prices to the app. Does nothing until the two keys are added.
+name: ebay
+on:
+  schedule:
+    - cron: '41 2,8,14,20 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Only test that the app accepts an upload
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ebay
+  cancel-in-progress: false
+
+jobs:
+  ebay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node ebay.mjs ${{ inputs.test && '--test-upload' || '' }}
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
