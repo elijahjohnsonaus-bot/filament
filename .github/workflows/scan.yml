@@ -60,6 +60,6 @@ jobs:
       # GitHub switches schedules off after 60 days without changes to the code. Switching them on again resets that.
       - name: Keep the schedules on
         if: github.event_name != 'push'
-        run: for w in scan ebay check; do gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$w.yml/enable"; done
+        run: for w in scan ebay aliexpress check; do gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$w.yml/enable"; done
         env:
           GH_TOKEN: ${{ github.token }}

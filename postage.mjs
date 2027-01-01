@@ -25,6 +25,10 @@ const MONTH = 30;
 export const ROLLS = [1, 2, 4, 10];
 export const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
 
+// Stores that charge in another currency are asked, and remembered, in that currency. Otherwise every move in the
+// exchange rate would look like a price nobody asked about.
+export const inItsMoney = (cards, fx) => (!fx || fx === 1 ? cards : cards.map((g) => ({ ...g, p: round2(g.p / fx) })));
+
 const costOf = (o) => (o.totals || []).find((t) => t.type === 'total')?.amount / 100;
 // Not a way to have it delivered to a house in 2527. JB Hi-Fi's checkout, for one, says "No shipping options available" for $0.
 const NOT_DELIVERY = /pick[- ]?up|collect\b|local delivery|commercial premises only|^no (?:shipping|delivery)|(?:not|un)available|quote|contact us|calculated/i;
@@ -52,10 +56,11 @@ async function ask(store, order, log) {
     c = await callStore(store.base, 'create_checkout', { checkout: { currency: 'AUD', line_items: [{ quantity: packs, item: { id: `gid://shopify/ProductVariant/${id}` } }], context: CONTEXT, fulfillment: { methods: [{ type: 'shipping', destinations: [HOME] }] } } });
   } catch (e) { if (e instanceof SlowDown) throw e; say(`refused (${e.message})`); return null; }
   const cid = c?.id;
-  let way = cheapest(c, kg);
-  for (let i = 0; !way && cid && i < 4; i++) { await wait(PAUSE); c = await callStore(store.base, 'get_checkout', { id: cid }); way = cheapest(c, kg); }
+  const other = c?.currency && store.currency && c.currency !== store.currency; // it charges in some other currency than its price list
+  let way = other ? null : cheapest(c, kg);
+  for (let i = 0; !way && !other && cid && i < 4; i++) { await wait(PAUSE); c = await callStore(store.base, 'get_checkout', { id: cid }); way = cheapest(c, kg); }
   if (cid) await callStore(store.base, 'cancel_checkout', { id: cid }).catch(() => {});
-  say(way ? `$${way.cost} (${way.by})` : 'not offered');
+  say(way ? `$${way.cost} (${way.by})` : other ? `priced in ${c.currency}` : 'not offered');
   return way?.cost ?? null;
 }
 
@@ -138,12 +143,14 @@ export function postageFor(store, points, kg, price) {
 }
 
 // Writes the postage for 1, 2, 4 and 10 rolls on a card: po = [dollars or null, ...], pa = which of them are "about".
-export function addPostage(store, points, card) {
+// The card is in Australian dollars. `fx` is what one unit of the store's own currency is worth.
+export function addPostage(store, points, card, fx = 1) {
   delete card.po;
   delete card.pa;
-  const all = ROLLS.map((n) => { const k = packsFor(card.kg, n); return postageFor(store, points, round2(k * card.kg), round2(k * card.p)); });
+  const each = fx === 1 ? card.p : round2(card.p / fx);
+  const all = ROLLS.map((n) => { const k = packsFor(card.kg, n); return postageFor(store, points, round2(k * card.kg), round2(k * each)); });
   if (all.every((x) => !x)) return;
-  card.po = all.map((x) => (x ? x.cost : null));
+  card.po = all.map((x) => (x ? round2(x.cost * fx) : null));
   const about = all.flatMap((x, i) => (x?.about ? [i] : []));
   if (about.length) card.pa = about;
 }
@@ -195,10 +202,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const dir = opt('--dir', 'out');
   const only = opt('--only', '').split(',').filter(Boolean);
   const stores = JSON.parse(await readFile(new URL('./stores.json', import.meta.url), 'utf8')).filter((s) => only.includes(s.key));
-  const { groups } = JSON.parse(await readFile(`${dir}/prices.json`, 'utf8'));
+  const data = JSON.parse(await readFile(`${dir}/prices.json`, 'utf8'));
   let postage = {}; try { postage = JSON.parse(await readFile(`${dir}/postage.json`, 'utf8')); } catch { /* first time */ }
   for (const s of stores.filter(canAsk)) {
-    try { await refreshStore(s, groups.filter((g) => g.s === s.key), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
+    try { await refreshStore(s, inItsMoney(data.groups.filter((g) => g.s === s.key), data.stores.find((x) => x.key === s.key)?.fx), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
   }
   await writeFile(`${dir}/postage.json`, JSON.stringify(postage));
   for (const s of stores) console.log(`RESULT ${s.key} ${JSON.stringify(postage[s.key])}`);

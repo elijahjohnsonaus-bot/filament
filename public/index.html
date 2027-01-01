@@ -183,6 +183,8 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
 .st .bad{color:var(--ink);font-weight:600}
 #storesbody>h3{font-size:17px;margin:20px 0 6px}
 @media (max-width:379px){.views{gap:0}.views button{padding-inline:10px}}
+@media (max-width:479px){.four .views{gap:0}.four .views button{padding-inline:9px;font-size:15px}.four .views b{margin-left:4px}}
+@media (max-width:399px){.four .mark{font-size:26px}.four .mark i{width:17px;height:17px;border-width:5px}.four .views button{padding-inline:7px}}
 @media (max-width:359px){.tools{flex-wrap:wrap}.mark{font-size:28px}.mark i{width:18px;height:18px;border-width:5px}}
 @media (min-width:600px){dialog{margin:auto;border-radius:16px}.name{font-size:18px}}
 @media (min-width:960px){
@@ -207,6 +209,7 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
   <div class="views" role="group" aria-label="Where the prices come from">
     <button type="button" data-view="shops" aria-pressed="true">Shops</button>
     <button type="button" data-view="ebay" aria-pressed="false">eBay</button>
+    <button type="button" data-view="ali" aria-pressed="false" hidden>AliExpress</button>
     <button type="button" data-view="deals" aria-pressed="false">Deals<b id="dnum" hidden></b></button>
   </div>
 </div></header>
@@ -307,6 +310,8 @@ function save() {
 
 let D = null; // shop prices
 let E = null; // eBay prices
+let A = null; // AliExpress prices
+const MARKET = { ebay: 'eBay', ali: 'AliExpress' }; // views whose prices already include postage
 let STORE = {};
 let LINES = new Map(); // same product line -> the cards that sell it
 let shown = PAGE;
@@ -348,12 +353,16 @@ async function loadPrices() {
   throw new Error('no prices');
 }
 async function refresh() {
-  const [prices, ebay] = await Promise.all([loadPrices(), getJSON('ebay.json').then((r) => r.json()).catch(() => null)]);
+  const feed = (name) => getJSON(name + '.json').then((r) => r.json()).catch(() => null);
+  const [prices, ebay, ali] = await Promise.all([loadPrices(), feed('ebay'), feed('aliexpress')]);
   D = prices;
   E = ebay?.groups?.length ? ebay : D.ebayManual?.groups?.length ? { ...D.ebayManual, byHand: true } : null;
   STORE = Object.fromEntries(D.stores.map((s) => [s.key, s]));
   prepare(D.groups, (g) => STORE[g.s]?.name);
+  A = ali?.groups?.length ? ali : null;
+  if (!A && S.view === 'ali') S.view = 'shops';
   if (E) prepare(E.groups, () => 'ebay');
+  if (A) prepare(A.groups, () => 'aliexpress');
   LINES = new Map();
   for (const g of D.groups) { g.key = lineKey(g); if (g.key) { if (!LINES.has(g.key)) LINES.set(g.key, []); LINES.get(g.key).push(g); } }
   fetchedAt = Date.now();
@@ -362,14 +371,14 @@ async function refresh() {
 // undefined when postage is off), pk per kg all up. Four rolls is four 1 kg packs, but a single 5 kg pack.
 const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
 function order(g, rolls = S.rolls) {
-  if (S.view === 'ebay') return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk };
+  if (MARKET[S.view]) return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk };
   if (!rolls) return { q: 1, p: g.p, pk: g.pk };
   const i = ROLLS.indexOf(rolls);
   const q = packsFor(g.kg, rolls);
   const sh = g.po?.[i] ?? null;
   return { q, p: q * g.p, sh, about: !!g.pa?.includes(i), pk: sh ? (q * g.p + sh) / (q * g.kg) : g.pk };
 }
-const rows = () => (S.view === 'ebay' ? E?.groups || [] : D.groups);
+const rows = () => (S.view === 'ebay' ? E?.groups || [] : S.view === 'ali' ? A?.groups || [] : D.groups);
 const linkOf = (g, c) => safe(c[1].startsWith('http') ? c[1] : (STORE[g.s]?.base || '') + c[1]);
 
 // ------------------------------------------------------------------ filtering
@@ -448,7 +457,7 @@ function colourText(r) {
 // Each part moves to the next line whole instead of splitting in the middle.
 const units = (...texts) => texts.flat().filter(Boolean).flatMap((t, i, all) => [i ? ' ' : '', h('span', { class: 'u' }, t + (i < all.length - 1 && !all[i + 1].startsWith('+') ? ',' : ''))]);
 function shopText(g) {
-  if (S.view === 'ebay') return '';
+  if (MARKET[S.view]) return g.w ? (g.w === 'AU' ? 'Ships from Australia' : 'Ships from China') : '';
   const s = STORE[g.s];
   return s?.kind === 'overseas' ? `${s.name}, ${s.place.charAt(0).toLowerCase() + s.place.slice(1)}` : s?.name || '';
 }
@@ -483,20 +492,21 @@ function colourLinks(g, list) {
 function detail(r, id) {
   const { g } = r;
   const s = STORE[g.s];
-  const ebay = S.view === 'ebay';
-  const shop = ebay ? 'eBay' : s?.name || 'the store';
+  const market = MARKET[S.view];
+  const shop = market || s?.name || 'the store';
   const facts = [];
-  const price = `${money(g.p)} for ${weight(g.kg)}${!ebay && g.cp ? `, down from ${money(g.cp)}` : ''}`;
-  const sums = ebay ? [] : ROLLS.map((n) => ({ n, ...order(g, n) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
-  const sh = ebay ? g.sh : sums[0].sh;
-  facts.push(sh == null ? `${price}. ${ebay ? "Postage wasn't shown, so add it yourself." : "Postage to 2527 isn't known, so check it at the checkout."}`
-    : sums.length > 1 ? `${price}, before postage.` : sh ? `${price}, plus ${sums[0]?.about ? 'about ' : ''}${money(sh)} postage to 2527.` : `${price}, with ${sums[0]?.about ? 'probably ' : ''}free postage to 2527.`);
+  const price = `${money(g.p)} for ${weight(g.kg)}${!market && g.cp ? `, down from ${money(g.cp)}` : ''}`;
+  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, n) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
+  const sh = market ? g.sh : sums[0].sh;
+  const where = S.view === 'ali' ? 'Australia' : '2527'; // AliExpress only says what it costs per country
+  facts.push(sh == null ? `${price}. ${market ? "Postage wasn't shown, so add it yourself." : "Postage to 2527 isn't known, so check it at the checkout."}`
+    : sums.length > 1 ? `${price}, before postage.` : sh ? `${price}, plus ${sums[0]?.about ? 'about ' : ''}${money(sh)} postage to ${where}.` : `${price}, with ${sums[0]?.about ? 'probably ' : ''}free postage to ${where}.`);
   if (g.n) facts.push(`${g.n} to get this price.`);
   if (g.r) facts.push("This is a refill. It doesn't come with a spool.");
   if (g.e) facts.push(`The store's price list doesn't give the weight, so ${weight(g.kg)} is a guess from the shipping weight. Check it on the product page.`);
   if (g.d && g.d !== 1.75) facts.push(`${g.d} mm filament. It won't fit a 1.75 mm printer.`);
-  if (!ebay && s?.fx) facts.push(`Priced in US dollars. Converted at US$1 to A$${s.fx.toFixed(2)}.`);
-  if (!ebay && s && !s.ok && s.scannedAt) facts.push(`${s.name} couldn't be read last time, so this price is from ${ago(s.scannedAt)}.`);
+  if (!market && s?.fx) facts.push(`Priced in US dollars. Converted at US$1 to A$${s.fx.toFixed(2)}.`);
+  if (!market && s && !s.ok && s.scannedAt) facts.push(`${s.name} couldn't be read last time, so this price is from ${ago(s.scannedAt)}.`);
 
   const box = h('div', { class: 'detail', id });
   box.append(h('div', { class: 'facts' },
@@ -509,16 +519,16 @@ function detail(r, id) {
   }
 
   const rest = g.c.filter((c) => !r.c.includes(c));
-  if (g.c.length === 1) box.append(h('a', { class: 'go', href: linkOf(g, g.c[0]), target: '_blank', rel: 'noopener' }, `Open ${ebay ? 'on' : 'at'} ${shop}`));
+  if (g.c.length === 1) box.append(h('a', { class: 'go', href: linkOf(g, g.c[0]), target: '_blank', rel: 'noopener' }, `Open ${market ? 'on' : 'at'} ${shop}`));
   else {
     const all = [...r.c, ...rest];
     const grid = h('div', { class: 'cols' }, colourLinks(g, all.slice(0, 12)));
-    box.append(h('h3', null, `Pick a colour to open it ${ebay ? 'on' : 'at'} ${shop}`), grid);
+    box.append(h('h3', null, `Pick a colour to open it ${market ? 'on' : 'at'} ${shop}`), grid);
     if (all.length > 12) { const b = h('button', { type: 'button', class: 'more', onclick: () => { grid.append(...colourLinks(g, all.slice(12))); b.remove(); } }, `Show all ${all.length} colours`); box.append(b); }
   }
   if (g.z) box.append(h('p', { class: 'small' }, `${count(g.z, 'other colour')} ${g.z === 1 ? 'is' : 'are'} sold out.`));
 
-  if (!ebay && g.key) {
+  if (!market && g.key) {
     const best = new Map();
     const cost = (x) => (x.o.sh === null ? 1e6 : 0) + x.o.pk;
     for (const e of LINES.get(g.key) || []) { const x = { g: e, o: order(e) }; if (e.s !== g.s && !(best.has(e.s) && cost(best.get(e.s)) <= cost(x))) best.set(e.s, x); }
@@ -526,9 +536,9 @@ function detail(r, id) {
     if (others.length) box.append(h('h3', null, 'The same filament elsewhere'), h('ul', { class: 'also' }, others.map((x) => h('li', null, h('a', { href: linkOf(x.g, x.g.c[0]), target: '_blank', rel: 'noopener' },
       h('span', null, STORE[x.g.s]?.name, h('em', null, units(packText(x.g, x.o), x.g.c.length > 1 ? count(x.g.c.length, 'colour') : x.g.c[0][0]))), h('b', null, `${money(x.o.pk)}/kg`))))));
   }
-  if (!ebay && ON_MARKETS.has(g.b)) {
-    const [onEbay, onAmazon] = searchLinks(`${g.t} ${weight(g.kg)}`).map(([name, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, name));
-    box.append(h('p', { class: 'small' }, 'Look for this one on ', onEbay, ' or ', onAmazon, '.'));
+  if (!market && ON_MARKETS.has(g.b)) {
+    const [onEbay, onAmazon, onAli, onTemu] = searchLinks(`${g.t} ${weight(g.kg)}`).map(([name, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, name));
+    box.append(h('p', { class: 'small' }, 'Look for this one on ', onEbay, ', ', onAmazon, ', ', onAli, ' or ', onTemu, '.'));
   }
   return box;
 }
@@ -549,7 +559,7 @@ function drawControls() {
   $('dots').scrollLeft = at;
   press($('size'), SIZES, (v) => S.size === v, (v) => { S.size = v; });
   press($('rolls'), [[0, 'Off', 'No postage'], ...ROLLS.map((n) => [n, n === 1 ? '1 roll' : String(n), count(n, 'roll')])], (v) => S.rolls === v, (v) => { S.rolls = v; });
-  $('post').hidden = S.view === 'ebay';
+  $('post').hidden = Boolean(MARKET[S.view]);
   $('sort').value = S.sort;
 }
 
@@ -585,7 +595,7 @@ function choice(title, key, options) {
 }
 function buildFilters() {
   const n = { b: {}, f: {} };
-  for (const g of [...D.groups, ...(E?.groups || [])]) { n.b[g.b || '-'] = (n.b[g.b || '-'] || 0) + 1; for (const f of g.f) n.f[f] = (n.f[f] || 0) + 1; }
+  for (const g of [...D.groups, ...(E?.groups || []), ...(A?.groups || [])]) { n.b[g.b || '-'] = (n.b[g.b || '-'] || 0) + 1; for (const f of g.f) n.f[f] = (n.f[f] || 0) + 1; }
   const ranked = (o) => Object.keys(o).sort((a, b) => (a === '-') - (b === '-') || o[b] - o[a]);
   FACETS.length = 0;
   const sale = h('input', { type: 'checkbox', onchange: () => { S.sale = sale.checked; change(); } });
@@ -633,17 +643,18 @@ function storePostage(s) {
 function drawStatus() {
   const ok = D.stores.filter((s) => s.ok);
   const latest = D.stores.map((s) => s.scannedAt).filter(Boolean).sort().pop();
-  $('status').hidden = S.view === 'ebay';
+  $('status').hidden = Boolean(MARKET[S.view]);
   $('status').textContent = offline ? `offline, prices from ${ago(latest)}` : ok.length === D.stores.length ? `${D.stores.length} stores checked ${ago(latest)}` : `${ok.length} of ${D.stores.length} stores checked ${ago(latest)}`;
   const line = (s) => h('div', { class: 'st' }, h('div', null, h('a', { href: safe(s.base), target: '_blank', rel: 'noopener' }, s.name), s.place ? h('div', null, s.place) : null, s.count ? h('div', null, storePostage(s)) : null),
     h('div', null, s.ok ? h('div', null, s.count ? count(s.count, 'product') : 'Nothing in stock') : h('div', { class: 'bad' }, "Couldn't be read"), h('div', null, s.scannedAt ? (s.ok ? 'Checked ' : 'Prices from ') + ago(s.scannedAt) : 'Not read yet')));
   $('storesbody').replaceChildren(...KINDS.flatMap(([k, title]) => { const of = D.stores.filter((s) => s.kind === k); return of.length ? [h('h3', null, title), ...of.map(line)] : []; }),
-    h('h3', null, 'Not in FilaOz'), h('p', { class: 'small' }, "These sell filament here too, but their websites turn price checkers away, so you'd need to look yourself: Amazon, Core Electronics, Jaycar, Bilby3D, 3D Radical Prints, PB Tech, Scorptec, PC Case Gear, Maker Store and eSUN's own store. When someone spots a good price at one of them, it shows up under Deals."));
+    h('h3', null, 'Not in FilaOz'), h('p', { class: 'small' }, "These sell filament here too, but their websites turn price checkers away, so you'd need to look yourself: Amazon, Temu, SHEIN, Core Electronics, Jaycar, Bilby3D, 3D Radical Prints, PB Tech, Scorptec, PC Case Gear, Maker Store and eSUN's own store. When someone spots a good price at one of them, it shows up under Deals."));
 }
 function searchLinks(q = S.q.trim() || [...S.m][0] || 'PLA') {
   const t = encodeURIComponent(/filament/i.test(q) ? q : q + ' filament');
-  return [['eBay', `https://www.ebay.com.au/sch/i.html?_nkw=${t}&_sacat=183065&LH_BIN=1&LH_PrefLoc=1&_sop=15&_stpos=2527`], ['Amazon', `https://www.amazon.com.au/s?k=${t}`], ['Core Electronics', `https://core-electronics.com.au/catalogsearch/result/?q=${t}`],
-    ['Jaycar', `https://www.jaycar.com.au/search?text=${t}`], ['AliExpress', `https://www.aliexpress.com/w/wholesale-${t.replace(/%20/g, '-')}.html`]];
+  return [['eBay', `https://www.ebay.com.au/sch/i.html?_nkw=${t}&_sacat=183065&LH_BIN=1&LH_PrefLoc=1&_sop=15&_stpos=2527`], ['Amazon', `https://www.amazon.com.au/s?k=${t}`],
+    ['AliExpress', `https://www.aliexpress.com/w/wholesale-${t.replace(/%20/g, '-')}.html`], ['Temu', `https://www.temu.com/au/search_result.html?search_key=${t}`], ['SHEIN', `https://au.shein.com/pdsearch/${t}/`],
+    ['Core Electronics', `https://core-electronics.com.au/catalogsearch/result/?q=${t}`], ['Jaycar', `https://www.jaycar.com.au/search?text=${t}`]];
 }
 const isOver = (d) => d.over || Date.parse(d.end) < Date.now() || Date.parse(d.from) > Date.now();
 const until = (iso) => { const hours = (Date.parse(iso) - Date.now()) / 36e5; return hours < 36 ? `ends in ${count(Math.max(1, Math.round(hours)), 'hour')}` : `ends in ${Math.round(hours / 24)} days`; };
@@ -670,20 +681,23 @@ function drawDeals() {
   $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
 }
 function drawViews() {
-  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
+  for (const b of document.querySelectorAll('[data-view]')) { b.setAttribute('aria-pressed', String(b.dataset.view === S.view)); if (b.dataset.view === 'ali') b.hidden = !A; }
+  document.body.classList.toggle('four', Boolean(A));
   document.body.classList.toggle('on-deals', S.view === 'deals');
   const live = (D.deals?.list || []).filter((d) => !isOver(d)).length;
   $('dnum').hidden = !live;
   $('dnum').textContent = live;
   $('note').hidden = S.view === 'shops';
   $('foot').textContent = { ebay: 'These are eBay listings from sellers in Australia, new items only. Check the listing before you buy.',
+    ali: "These are AliExpress listings with good ratings and recent sales. Check the option, the postage and the delivery date before you pay.",
     deals: "The price per kg is worked out from the post's title. It's before postage, unless the title says delivered.",
     shops: "Prices come straight from each store's website, twice a day. Postage is what each store's checkout or delivery page charges to send that many rolls to 2527. It's looked up about once a month, so check the total before you pay." }[S.view];
   const link = (t, u) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
-  const mine = () => link('Search eBay yourself', searchLinks()[0][1]);
+  const mine = (i = 0) => link(`Search ${searchLinks()[i][0]} yourself`, searchLinks()[i][1]);
   if (S.view === 'ebay') $('note').replaceChildren(h('h2', null, 'eBay Australia'), E
     ? h('p', null, `Each price includes postage to 2527. ${E.byHand ? 'Checked by hand' : 'Checked'} ${ago(E.checkedAt)}. `, mine())
     : h('p', null, "There are no eBay prices yet. They'll show up here once the eBay keys are added. ", mine()));
+  if (S.view === 'ali') $('note').replaceChildren(h('h2', null, 'AliExpress'), h('p', null, `Each price includes GST and postage to Australia. Nothing over $40 per kg. Checked ${ago(A.checkedAt)}. `, mine(2)));
   if (S.view === 'deals') $('note').replaceChildren(h('h2', null, 'Filament deals from OzBargain'),
     h('p', null, `Good prices that people have spotted, eBay and Amazon included. Tap one for its code, postage and conditions. ${D.deals ? `Checked ${ago(D.deals.at)}. ` : "The list couldn't be read lately. "}`, link('See them all', 'https://www.ozbargain.com.au/tag/3d-printer-filament')));
 }

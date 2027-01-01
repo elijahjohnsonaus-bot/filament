@@ -75,6 +75,7 @@ const WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, t
 const WEIGHT_RES = {
   countFirst: new RegExp(`(\\d+)\\s*${X}\\s*(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\b`, 'i'),
   unitFirst: new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\s*${X}\\s*(\\d+)\\b`, 'i'),
+  plus: /\b(\d+(?:\.\d+)?)\s*kgs?\b[^|/+]{0,30}\+\s*(\d+(?:\.\d+)?)\s*kgs?\b/i, // "1KG with spool + 1KG refill"
   kg: /(\d+(?:\.\d+)?)\s*(?:kgs?|kilo(?:gram)?s?)\b/i,
   g: /\b(\d{2,4})\s*(?:g|gms?|grams?)\b/i,
 };
@@ -86,7 +87,9 @@ export function parseWeight(texts, grams, defaultKg) {
   let count = 1;
   let m;
 
-  if ((m = t.match(WEIGHT_RES.countFirst))) {
+  if ((m = t.match(WEIGHT_RES.plus))) {
+    unit = +m[1] + +m[2];
+  } else if ((m = t.match(WEIGHT_RES.countFirst))) {
     count = +m[1];
     unit = toKg(m[2], m[3]);
   } else if ((m = t.match(WEIGHT_RES.unitFirst))) {
@@ -247,6 +250,7 @@ const cleanOption = (x) => String(x).replace(/^(plastic|cardboard)$/i, '$1 spool
 export function cleanColour(raw) {
   return String(raw || '')
     .replace(/^#/, '')
+    .replace(/\s*\((?:HEX|Pantone)\b[^)]*\)?/gi, '')
     .replace(/\bHEX(?:\s*code)?\b.*$/i, '')
     .replace(/\(\s*#?[0-9a-f]{6}(?:\s*\+\s*#?[0-9a-f]{6})*\s*\)/gi, '')
     .replace(/\(\s*\d{4,6}(?:[\s,/&+]+\d{4,6})*\s*\)/g, '')
@@ -417,7 +421,9 @@ export function normaliseProduct(store, p) {
     if (regions.length && !regions.some((m) => IS_AU.test(m[1]))) continue;
     parts = parts.filter((x) => !REGION_SEG.test(String(x.value).trim()));
 
-    let colour = cleanColour(parts.find((x) => x.colour && !isWeightish(x.value))?.value);
+    const picked = String(parts.find((x) => x.colour && !isWeightish(x.value))?.value ?? '');
+    const inColour = several && MATERIAL_STRONG.test(picked); // "PETG Black" as a colour, in a listing that covers several materials
+    let colour = cleanColour(picked);
     let rest = parts.filter((x) => !(x.colour && !isWeightish(x.value)) && !isSizeOnly(x.value)).map((x) => String(x.value).trim());
     // "PLA+ 1KG | Lemon Yellow": the last part of a piped option is the colour.
     if (!colour) {
@@ -432,7 +438,8 @@ export function normaliseProduct(store, p) {
       }
     }
 
-    let w = parseWeight([vt, rawTitle, / \+ /.test(v.sku) ? '' : v.sku], v.grams, store.defaultKg); // a stock code with plusses lists what's in a kit
+    let w = parseWeight([vt, rawTitle], v.grams, store.defaultKg);
+    if (w.est || !w.kg) w = parseWeight([vt, rawTitle, / \+ /.test(v.sku) ? '' : v.sku], v.grams, store.defaultKg); // its stock code may say. One with plusses lists what's in a kit
     if (w.est || !w.kg) {
       const unit = (stated ??= [statedKg(p.body_html, v.grams)])[0];
       const n = parseWeight([vt, rawTitle].map((x) => `${x} 1kg each`), 0).kg || 1; // how many rolls the name mentions
@@ -445,6 +452,7 @@ export function normaliseProduct(store, p) {
     const mix = w.kg >= 2 && parts.length >= 2 && (p.variants || []).length > 8 && !parts.some((x) => isWeightish(x.value) || MATERIAL_STRONG.test(x.value));
     if (mix) { rest = []; colour = 'Mix your own colours'; }
     let base = baseMaterial(rest.join(' '));
+    if (inColour && base === 'Other') base = baseMaterial(picked);
     if (base === 'Other' || base === 'Support') base = titleBase !== 'Other' ? titleBase : baseMaterial(vt);
     if (base === 'Other') base = baseMaterial(`${type} ${tags}`);
     const d = parseDiameter(vt) ?? parseDiameter(rawTitle) ?? store.diameter ?? null;
@@ -460,6 +468,10 @@ export function normaliseProduct(store, p) {
       if (!colour && more.length) colour = cleanColour(more.join(' '));
       rest = rest.filter((x) => x !== restMat && !/^FDM deals?$/i.test(x));
       if (!colour && / - /.test(name)) ({ line: name, colour } = splitLine(name, base));
+    } else if (inColour) {
+      const own = splitLine(cleanTitle(picked), base);
+      name = [brandOf(own.line) === brand ? '' : brand || store.brand || '', own.line].filter(Boolean).join(' ');
+      colour = cleanColour(own.colour) || colour;
     } else if (!colour && dash) {
       name = cleanTitle([dash[1], dash[2]].filter(Boolean).join(' '));
       colour = cleanColour(dash[3]);
@@ -467,7 +479,7 @@ export function normaliseProduct(store, p) {
       ({ line: name, colour } = splitLine(name, base));
     }
     const img = v.featured_image?.src || p.images?.[0]?.src || p.image || '';
-    const finish = finishesOf([restMat && (several || titleBase === 'Other') ? name : title, ...rest].join(' '));
+    const finish = finishesOf([(restMat && (several || titleBase === 'Other')) || inColour ? name : title, ...rest].join(' '));
     if ((!w.kg || (w.est && w.kg === 0.5)) && !/\b(?:bundle|pack|set|combo|box)\b/i.test(`${rawTitle} ${vt}`) && sellsByTheKilo(brand, base, finish)) w = { kg: 1, est: true };
     const refill = /\brefill|no[- ]spool|spool-?less|without spool|re-filament|naked|minimal packaging|eco ?pack|cardboard core/i.test(`${rawTitle} ${vt}`);
     // The card says these itself, so they don't need repeating in every name.

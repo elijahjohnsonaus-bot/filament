@@ -9,7 +9,7 @@ import { groupRows } from './group.mjs';
 import { SlowDown } from './assistant.mjs';
 import { readDeals } from './deals.mjs';
 import { manualEbay } from './market.mjs';
-import { addPostage, dueStores, refreshStore } from './postage.mjs';
+import { ROLLS, addPostage, dueStores, inItsMoney, packsFor, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
 import { scanShopify } from './stores/shopify.mjs';
 import { scanBambu } from './stores/bambu.mjs';
@@ -19,11 +19,13 @@ import { scanJbHifi } from './stores/jbhifi.mjs';
 import { scanFilamentAustralia } from './stores/filamentaustralia.mjs';
 import { scanUcp } from './stores/ucp.mjs';
 import { scanWoo } from './stores/woo.mjs';
+import { scanSchema } from './stores/schema.mjs';
 
-const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia, woo: scanWoo };
+const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia, woo: scanWoo, schema: scanSchema };
 const OWN_PAGES = new Set(['bambu', 'creality']); // these are read from the product pages themselves
 const KEEP_DAYS = 7; // how long a store's old prices stay up when it can't be read
 const AT_ONCE = 7;
+const OVERSEAS_MOST = 40; // dollars per kg, posted. Filament from overseas that can't be had for this isn't worth showing
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
@@ -71,7 +73,7 @@ async function scanStore(store) {
       if (c.ok === false) throw new Error(`its product pages don't agree with its price list (${c.seen.map((x) => `${x.price} against ${x.saw[0] ?? x.verdict}`).join(', ')})`);
     }
     const meta = { ...info, scannedAt: new Date().toISOString(), ok: true, count: live };
-    if (fx && fx !== 1) meta.fx = Math.round(fx * 1e4) / 1e4;
+    if (fx && fx !== 1) meta.fx = Math.round(fx * 1e6) / 1e6;
     lines.push(`  OK ${rows.length} listings read, ${live} products in stock (${((Date.now() - started) / 1000).toFixed(0)} s)`);
     return { meta, groups, lines };
   } catch (err) {
@@ -91,17 +93,27 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   }
 }));
 
-const groups = results.flatMap((r) => r.groups).sort((a, b) => a.pk - b.pk);
-if (!groups.length) { console.error('Nothing scanned, leaving the old file alone'); process.exit(1); }
+if (!results.some((r) => r.groups.length)) { console.error('Nothing scanned, leaving the old file alone'); process.exit(1); }
 
 // Postage changes rarely, so each scan only asks a few stores a few questions. If that fails, prices still go out.
-const cardsOf = (s) => results.find((r) => r.meta.key === s.key)?.groups || [];
+const of = (s) => results.find((r) => r.meta.key === s.key);
+const cardsOf = (s) => inItsMoney(of(s).groups, of(s).meta.fx);
 if (!args.includes('--no-postage')) {
-  for (const s of dueStores(stores.filter((x) => results.find((r) => r.meta.key === x.key).meta.ok), cardsOf, postage)) {
+  for (const s of dueStores(stores.filter((x) => of(x).meta.ok), cardsOf, postage)) {
     try { await refreshStore(s, cardsOf(s), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
   }
 }
-for (const s of stores) for (const g of cardsOf(s)) addPostage(s, postage[s.key]?.points, g);
+const posted = (g, i) => { const k = packsFor(g.kg, ROLLS[i]); return (k * g.p + g.po[i]) / (k * g.kg); };
+for (const s of stores) {
+  const r = of(s);
+  for (const g of r.groups) addPostage(s, postage[s.key]?.points, g, r.meta.fx);
+  if (s.kind !== 'overseas') continue;
+  const all = r.groups.length;
+  r.groups = r.groups.filter((g) => ROLLS.some((_, i) => g.po?.[i] != null && posted(g, i) <= OVERSEAS_MOST));
+  if (r.meta.ok) r.meta.count = r.groups.length;
+  console.log(`${s.name}: ${r.groups.length} of ${all} products come to $${OVERSEAS_MOST} per kg or less, posted`);
+}
+const groups = results.flatMap((r) => r.groups).sort((a, b) => a.pk - b.pk);
 
 let ebay = null;
 const marketPath = new URL('./market.json', import.meta.url);

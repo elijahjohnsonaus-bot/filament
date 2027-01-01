@@ -9,6 +9,7 @@
   { "key": "qidi-au", "name": "QIDI AU", "kind": "brand", "brand": "QIDI", "base": "https://au.qidi3d.com", "currency": "AUD", "collections": ["qidi-3d-printer-filament"] },
   { "key": "snapmaker-au", "name": "Snapmaker AU", "kind": "brand", "brand": "Snapmaker", "base": "https://au.snapmaker.com", "currency": "AUD", "collections": ["3d-printer-filament", "filament-bulk-sale"] },
   { "key": "geeetech", "name": "Geeetech", "kind": "brand", "brand": "Geeetech", "base": "https://www.geeetech.com", "currency": "AUD" },
+  { "key": "sovol", "name": "Sovol", "kind": "brand", "brand": "Sovol", "base": "https://sovol3d.com", "currency": "USD" },
   { "key": "kingroon", "name": "Kingroon", "kind": "brand", "brand": "Kingroon", "base": "https://kingroon.com", "currency": "USD" },
   { "key": "filament-australia", "name": "Filament Australia", "type": "filamentaustralia", "kind": "brand", "brand": "Filament Australia", "base": "https://www.filamentaustralia.com.au", "currency": "AUD" },
 
@@ -32,5 +33,6 @@
   { "key": "tinyfab", "name": "TinyFab 3D", "kind": "shop", "place": "Canberra ACT", "brand": "TinyFab", "base": "https://www.tinyfab3d.com.au", "currency": "AUD", "rollKg": 1 },
   { "key": "ozfdm", "name": "OzFDM", "kind": "shop", "place": "Melbourne VIC and Perth WA", "brand": "OzFDM", "base": "https://ozfdm.com.au", "currency": "AUD", "collections": ["filament"] },
   { "key": "creativemonkey", "name": "Creative Monkey", "kind": "shop", "place": "Perth WA", "brand": "Creative Monkey", "base": "https://www.creativemonkey.com.au", "currency": "AUD", "collections": ["all-filaments", "combo"], "rollKg": 1, "dashColour": true, "packs": { "essential-petg-box": 12 } },
-  { "key": "sainsmart", "name": "SainSmart", "kind": "overseas", "place": "Ships from overseas", "brand": "SainSmart", "base": "https://www.sainsmart.com", "currency": "AUD" }
+  { "key": "spool3d", "name": "Spool3D", "type": "schema", "kind": "shop", "place": "Canberra ACT", "brand": "Spool3D", "base": "https://spool3d.com.au", "currency": "AUD", "rollKg": 1, "post": { "bands": [[1.1, 13.7]], "about": true } },
+  { "key": "inslogic", "name": "Inslogic", "kind": "overseas", "place": "Ships from overseas", "brand": "Inslogic", "base": "https://inslogic3d.com", "currency": "USD" }
 ]

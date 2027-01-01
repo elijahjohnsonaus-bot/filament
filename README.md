@@ -10,13 +10,16 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 2. **Postage to 2527** (`postage.mjs`, part of every scan). Most of these stores run on Shopify, which has an endpoint for shopping assistants. Through it the scan starts a checkout with a few rolls and a postcode, reads the delivery options, and cancels it. Nothing is bought, and no name, email, phone number or street is sent. The endpoint is meant for light use, so each scan asks three stores five questions at most, stops as soon as a store says to slow down, and carries on next time. A finished store is left alone for a month. Answers are kept in `postage.json` on the `data` branch.
 3. **Deals** (`deals.mjs`, part of every scan). Reads OzBargain's filament feed, one small request a scan. Amazon doesn't let price checkers in, and eBay only does through its own API, so this is how good prices there get noticed. The price per kg is worked out from the post's title, or left out when the title doesn't settle it. Each deal links back to its post.
 4. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
-5. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
+5. **AliExpress** (`aliexpress.mjs`, twice a day on GitHub). Uses AliExpress's own API, with GST and postage to Australia. It opens every filament listing that sells and rates well, prices each option on its own, and drops anything over $40 per kg. Results go straight to the app, which grows an AliExpress tab once there are any. It does nothing until its two keys are added (below).
+6. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
 
 ## How postage works
 
 - The app shows it for 1, 2, 4 or 10 rolls. Four rolls means four 1 kg packs, or one 5 kg pack.
 - Only some order sizes are asked about. The rest are worked out from those: postage doesn't drop when an order gets heavier, or rise when it gets dearer. When that leaves room for doubt the app says "about", and uses the dearer end.
-- Bambu Lab AU, Creality AU and 3D Printer Gear can't be asked this way. Neither can 3D Makers Australia. Their own delivery rules are copied into `stores.json` (`post`), and the weekly check looks whether their pages still say the same. `about` marks a rule whose page leaves some doubt for 2527.
+- Bambu Lab AU, Creality AU and 3D Printer Gear can't be asked this way. Neither can 3D Makers Australia or Spool3D. Their own delivery rules are copied into `stores.json` (`post`), and the weekly check looks whether their pages still say the same. `about` marks a rule whose page leaves some doubt for 2527.
+- A store that charges in US dollars is asked, and remembered, in US dollars. Only the app's prices are converted, at the day's rate.
+- Filament that ships from overseas is only shown if some order size comes to $40 per kg or less, posted (`OVERSEAS_MOST` in `scan.mjs`).
 - JB Hi-Fi, Filament Australia and 3D Printer Gear's multi-roll packs only show postage at the checkout, so the app lists them last and says it isn't known.
 - A new store starts out as "postage isn't known" and fills in over the next few scans.
 
@@ -26,7 +29,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 - A store that suddenly loses half its stock is treated as a broken read, not believed until three days pass. The old prices stay up meanwhile.
 - A weight the store doesn't state is marked as a guess in the app.
 - Once a week `verify.mjs` opens four products at every store and compares them again. If something is wrong the run shows as failed on the Actions page. To run it now: Actions > check > Run workflow.
-- A store that answers with a robot check is left alone. Nothing here tries to get around one: that goes for Amazon, and for the price trackers that watch it. Siddament asks robots not to read its plain product feed, so it's read through its catalogue for assistants instead (`stores/ucp.mjs`).
+- A store that answers with a robot check is left alone. Nothing here tries to get around one: that goes for Amazon and the price trackers that watch it, Temu (which wants a login to search) and SHEIN. The app has search buttons for those instead. Siddament asks robots not to read its plain product feed, so it's read through its catalogue for assistants instead (`stores/ucp.mjs`).
 
 ## Switching eBay on
 
@@ -39,10 +42,15 @@ Claude Duet can walk you through this: `duet/EBAY-SETUP.md`. In short:
 3. In this repo: Settings > Secrets and variables > Actions > New repository secret. Add `EBAY_CLIENT_ID` (App ID) and `EBAY_CLIENT_SECRET` (Cert ID).
 4. Actions > ebay > Run workflow. After that it runs by itself.
 
+## Switching AliExpress on
+
+`duet/ALIEXPRESS-SETUP.md` has the steps. In short: an affiliate account at https://portals.aliexpress.com, a developer account at https://openservice.aliexpress.com with an app of the Affiliates type, then its two keys as the secrets `ALIEXPRESS_APP_KEY` and `ALIEXPRESS_APP_SECRET`. Both accounts need AliExpress's approval, so this may not work out.
+
 ## Changing things
 
 - **Add a store on Shopify:** add one line to `stores.json` with its `key`, `name`, `kind` (`brand`, `shop` or `overseas`), `base` address and `currency`. Add `collections` to read only its filament. Push, and the scan runs.
 - **Add a store on WooCommerce:** the same, with `"type": "woo"`. Its postage can't be asked, so copy its delivery rule into `post` if it publishes one.
+- **Add a small shop with its own website:** the same, with `"type": "schema"`, if its sitemap lists its product pages and those carry schema.org data.
 - **Options for odd stores:** `rollKg` says every roll weighs that much when the price list doesn't say, `dashColour` is for shops that name products "line - colour", `packs` gives the weight in kg of a box whose size only its description mentions.
 - **Scan one store again:** Actions > scan > Run workflow, with its key under "Only these stores".
 - **Try a scan at home:** `node scan.mjs --only siddament,sunlu` (Node 22 or newer, nothing to install). Results land in `out/`.

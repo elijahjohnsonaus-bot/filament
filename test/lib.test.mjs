@@ -77,11 +77,22 @@ test('keeps only the Australian warehouse of a multi-country product', () => {
   assert.equal(r[0].t, 'SUNLU PLA');
 });
 
+test('a listing that covers several materials, with the material in the colour name', () => {
+  const rows = normaliseProduct({ key: 'x', base: 'https://x', brand: 'JAYO' }, { title: 'JAYO PLA/PETG/SILK 3D Printer Filament 1KG', handle: 'a', options: [{ name: 'Color' }], variants: ['PLA Black', 'PETG White', 'Silk PLA Gold', 'Red'].map((v, i) => ({ id: i, title: v, option1: v, price: '20', available: true })) });
+  assert.deepEqual(rows.slice(0, 3).map((r) => [r.t, r.m, r.c, r.f]), [['JAYO PLA', 'PLA', 'Black', []], ['JAYO PETG', 'PETG', 'White', []], ['JAYO Silk PLA', 'PLA', 'Gold', ['Silk']]]);
+});
+
 test('a listing that covers several materials is named after the option', () => {
   const r = one({ title: '[Australia Only] SUNLU Basic Filament Collection - PLA, PLA+, PETG & PLA Matte', options: [{ name: 'Material' }, { name: 'Color' }], variants: [v('PETG / Black', 17, { option1: 'PETG', option2: 'Black' })] });
   assert.equal(r[0].t, 'SUNLU PETG');
   assert.equal(r[0].m, 'PETG');
   assert.deepEqual(r[0].f, []);
+});
+
+test("the option's own weight beats an old stock code, and two rolls joined by a plus are added up", () => {
+  const r = normaliseProduct({ key: 'x', base: 'https://x', brand: 'Inslogic' }, { title: 'Inslogic PLA Pro Filament', handle: 'a', tags: 'filament', options: [{ name: 'Color' }, { name: 'Net Weight' }], variants: [
+    ['Black (Pantone Black 6 C / HEX #101820)', '1KG Filament with Spool', 'F-IN-PLAPRO-BK+BK-1*2KG-C+N'], ['White (HEX - #FFFFFF)', '1KG Filament with Spool + 1KG Refill', null]].map(([option1, option2, sku], i) => ({ id: i, title: `${option1} / ${option2}`, option1, option2, sku, price: '38', grams: 1000, available: true })) });
+  assert.deepEqual(r.map((x) => [x.c, x.kg, x.e, x.pk]), [['Black', 1, 0, 38], ['White', 2, 0, 19]]);
 });
 
 test('implausible PLA and PETG prices are dropped', () => {

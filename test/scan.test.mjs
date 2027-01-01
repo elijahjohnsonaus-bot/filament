@@ -9,6 +9,7 @@ import { crealityRows } from '../stores/creality.mjs';
 import { catalogRows } from '../stores/filamentaustralia.mjs';
 import { netoProducts } from '../stores/neto.mjs';
 import { asFeed as wooFeed } from '../stores/woo.mjs';
+import { pageProduct } from '../stores/schema.mjs';
 
 const flight = (rows) => `<script>self.__next_f.push([1,${JSON.stringify(Object.entries(rows).map(([k, v]) => `${k}:${JSON.stringify(v)}`).join('\n') + '\n')}])</script>`;
 
@@ -68,6 +69,14 @@ test('WooCommerce: every colour with its own price and stock', () => {
   assert.deepEqual([two.options.map((o) => o.name), two.variants[0].option1, two.variants[0].option2], [['Colour', 'Size'], 'Black', '5kg']);
   const plain = normaliseProduct(store, wooFeed({ ...p, name: 'Silk PLA 1kg', type: 'simple' }));
   assert.deepEqual([plain.length, plain[0].p, plain[0].u], [1, 15.96, 'https://3dma.au/product/ultra/']);
+});
+
+test('a shop that describes its products in schema.org data', () => {
+  const offer = (colour, price, stock) => ({ '@type': 'Product', sku: 'b-' + colour, name: 'Basic PETG in ' + colour, color: colour, image: 'https://x/a.jpg', offers: { '@type': 'Offer', url: 'https://x/products/b?colour=' + colour, price, priceCurrency: 'AUD', availability: 'https://schema.org/' + stock } });
+  const html = `<script type="application/ld+json">{"@type":"OnlineStore"}</script><script type="application/ld+json">${JSON.stringify({ '@type': 'ProductGroup', name: 'Basic PETG', description: 'PETG, basic finish, 1.75 mm, 1 kg spool.', brand: { name: 'Spool3D' }, hasVariant: [offer('White', 15.9, 'InStock'), offer('Black', 15.9, 'OutOfStock')] })}</script>`;
+  const rows = normaliseProduct({ key: 's', base: 'https://x', brand: 'Spool3D' }, pageProduct(html, 'https://x/products/b'));
+  assert.deepEqual(rows.map((r) => [r.t, r.m, r.c, r.kg, r.e, r.p, r.a, r.d, r.u]), [['Spool3D Basic PETG', 'PETG', 'White', 1, 0, 15.9, 1, null, 'https://x/products/b?colour=White'], ['Spool3D Basic PETG', 'PETG', 'Black', 1, 0, 15.9, 0, null, 'https://x/products/b?colour=Black']]);
+  assert.equal(pageProduct('<h1>Not found</h1>', 'https://x/products/c'), null);
 });
 
 test('swatches', () => {

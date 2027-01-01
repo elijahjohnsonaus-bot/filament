@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SlowDown, callStore } from '../assistant.mjs';
-import { addPostage, canAsk, cheapest, dueStores, ordersOf, packsFor, postageFor, refreshStore } from '../postage.mjs';
+import { addPostage, canAsk, cheapest, dueStores, inItsMoney, ordersOf, packsFor, postageFor, refreshStore } from '../postage.mjs';
 import { asFeed, scanUcp } from '../stores/ucp.mjs';
 
 const quiet = () => {};
@@ -82,6 +82,16 @@ test('puts the postage for 1, 2, 4 and 10 rolls on a card', () => {
   assert.deepEqual([g.po, g.pa], [[10, 14, 14, null], [1, 2]]);
   addPostage({}, undefined, g);
   assert.ok(!('po' in g) && !('pa' in g));
+});
+
+test('a store that charges in US dollars keeps its answers when the exchange rate moves', () => {
+  const points = [[1, 23.99, 5], [4, 95.96, 0]]; // US dollars
+  for (const fx of [1.5433, 1.4981, 1]) {
+    const g = card(1, +(23.99 * fx).toFixed(2));
+    assert.equal(inItsMoney([g], fx)[0].p, 23.99);
+    addPostage({}, points, g, fx);
+    assert.deepEqual([g.po[0], g.po[2], g.pa], [+(5 * fx).toFixed(2), 0, [1]]);
+  }
 });
 
 test('asks three stores a scan: unfinished ones, then month-old ones, then new sizes', () => {
