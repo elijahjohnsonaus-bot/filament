@@ -46,11 +46,13 @@ export function parseWeight(texts, grams) {
   }
 
   if (unit === null || count === 1) {
+    // Promo wording ("Buy 5, Get 1 Free, Add 6 rolls") is not the pack size.
+    const tc = t.replace(/\b(?:buy|get|add|pay)\s+\d+[^|\]】)]*/gi, ' ');
     const c =
-      t.match(/\b(\d+)\s*[- ]?(?:rolls?|spools?|reels?)\b/i) ||
-      t.match(/\b(\d+)\s*[- ]?(?:pack|pcs|pieces)\b/i) ||
-      t.match(/\b(?:pack|bundle|box|case) of (\d+)\b/i) ||
-      t.match(/\b(\d+)\s*(?:x|×)\s*(?:rolls?|spools?)/i);
+      tc.match(/\b(\d+)\s*[- ]?(?:rolls?|spools?|reels?)\b/i) ||
+      tc.match(/\b(\d+)\s*[- ]?(?:pack|pcs|pieces)\b/i) ||
+      tc.match(/\b(?:pack|bundle|box|case) of (\d+)\b/i) ||
+      tc.match(/\b(\d+)\s*(?:x|×)\s*(?:rolls?|spools?)/i);
     if (c && +c[1] > 1 && +c[1] <= 100) count = +c[1];
   }
 
@@ -162,6 +164,9 @@ export function normaliseProduct(store, p) {
     colour = colour.replace(/^#/, '').trim();
     const cmp = v.compare_at_price ? parseFloat(v.compare_at_price) : null;
     const img = v.featured_image?.src || p.images?.[0]?.src || '';
+    // Sanity check: a PLA or PETG price per kg outside this range is a misread pack size or price.
+    const pkChk = w.kg ? price / w.kg : null;
+    if (pkChk != null && (mat.base === 'PLA' || mat.base === 'PETG') && (pkChk < 8 || pkChk > 150)) continue;
     out.push({
       id: `${store.key}:${v.id}`,
       s: store.key,
