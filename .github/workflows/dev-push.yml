@@ -1,4 +1,4 @@
-# Scratch: sets an alert in the live app with a real Chrome, and waits for real notifications.
+# Scratch: what does Apple's push service say to a message from the live worker for a phone that doesn't exist?
 name: dev-push
 on:
   push:
@@ -8,8 +8,10 @@ permissions:
 jobs:
   phone:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: pip install -q playwright==1.56.0 || pip install -q playwright
-      - run: google-chrome --version && xvfb-run -a python .dev-push.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node .dev-apple.mjs
