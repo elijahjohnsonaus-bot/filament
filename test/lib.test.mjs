@@ -95,6 +95,11 @@ test("the option's own weight beats an old stock code, and two rolls joined by a
   assert.deepEqual(r.map((x) => [x.c, x.kg, x.e, x.pk]), [['Black', 1, 0, 38], ['White', 2, 0, 19]]);
 });
 
+test('a mixed box lists its colours the same way everywhere', () => {
+  assert.equal(cleanColour('White*5+Black*5'), 'White ×5, Black ×5');
+  assert.equal(cleanColour('Black+White'), 'Black+White');
+});
+
 test('implausible PLA and PETG prices are dropped', () => {
   assert.equal(one({ title: 'PLA 1kg', variants: [v('Black', 3)] }).length, 0);
   assert.equal(one({ title: 'PLA 100kg', variants: [v('Black', 1297)] }).length, 0);

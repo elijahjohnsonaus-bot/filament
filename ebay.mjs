@@ -5,10 +5,10 @@
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { groupRows } from './group.mjs';
+import { ask } from './home.mjs';
 import { normaliseProduct, round2, titleLooksFilament, wait } from './lib.mjs';
 
 const API = 'https://api.ebay.com';
-const WORKER = process.env.FILAOZ_URL || 'https://filament.elijahjohnsonaus.workers.dev';
 const POSTCODE = '2527';
 const CATEGORY = '183065'; // 3D Printer Filament on eBay AU
 const QUERIES = ['pla filament 1kg', 'pla+ filament', 'silk pla filament', 'matte pla filament', 'high speed pla filament', 'petg filament 1kg',
@@ -135,19 +135,9 @@ export async function collect(api, log = console.log) {
   return cards;
 }
 
-// GitHub signs a short-lived pass saying which repo and branch this job belongs to; the worker checks it.
-export async function upload(name, body) {
-  const { ACTIONS_ID_TOKEN_REQUEST_URL: u, ACTIONS_ID_TOKEN_REQUEST_TOKEN: t } = process.env;
-  if (!u) throw new Error('not running on GitHub Actions, nothing uploaded');
-  const pass = (await (await fetch(`${u}&audience=filaoz`, { headers: { authorization: 'bearer ' + t } })).json()).value;
-  const res = await fetch(`${WORKER}/${name}.json`, { method: 'POST', headers: { authorization: 'Bearer ' + pass, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`worker said HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  return res.text();
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.argv.includes('--test-upload')) {
-    console.log('worker says: ' + (await upload('ebay', { test: true })));
+    console.log('worker says: ' + (await ask('/ebay.json', { test: true })));
   } else if (!process.env.EBAY_CLIENT_ID || !process.env.EBAY_CLIENT_SECRET) {
     console.log('::notice::eBay is not switched on yet: add EBAY_CLIENT_ID and EBAY_CLIENT_SECRET under Settings > Secrets and variables > Actions.');
   } else {
@@ -155,6 +145,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!cards.length) throw new Error('eBay returned no usable PLA or PETG listings');
     const body = { schema: 2, checkedAt: new Date().toISOString(), postcode: POSTCODE, groups: cards };
     if (process.argv.includes('--out')) await writeFile(process.argv[process.argv.indexOf('--out') + 1], JSON.stringify(body));
-    else console.log('worker says: ' + (await upload('ebay', body)));
+    else console.log('worker says: ' + (await ask('/ebay.json', body)));
   }
 }

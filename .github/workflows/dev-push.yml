@@ -1,0 +1,15 @@
+# Scratch: sets an alert in the live app with a real Chrome, and waits for real notifications.
+name: dev-push
+on:
+  push:
+    branches: [rebuild]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install -q playwright==1.56.0 || pip install -q playwright
+      - run: google-chrome --version && xvfb-run -a python .dev-push.py

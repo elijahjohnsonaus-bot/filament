@@ -258,6 +258,7 @@ export function cleanColour(raw) {
     .replace(/\(?\bRFID\b(?:\s+starry)?\)?|\$\s?\d+(?:\.\d+)?\s*\/\s*roll/gi, '')
     .replace(/\b(?:filament\s+)?with(?:out)? spool\b|\brefill\b|\bbamu?lab\b/gi, '')
     .replace(/\b(\w+) \1\b/gi, '$1')
+    .replace(/(?<=[a-z])\s*\*\s*(\d{1,2})\b(?:\s*\+\s*(?=[a-z]))?/gi, (m, n) => ` ×${n}${/\+/.test(m) ? ', ' : ''}`) // "White*5+Black*5"
     .replace(/\bgray\b/gi, 'Grey')
     .replace(/\s+/g, ' ').trim()
     .replace(/^(?:(?:PLA|PETG|ABS|ASA|TPU|PCTG)\+?\s+)+(?=\S)/i, '')

@@ -1,13 +1,14 @@
 // Scans every store in stores.json and writes prices.json for the app.
 // Usage: node scan.mjs [--dir out] [--only key,key] [--force] [--no-postage]      --only leaves the other stores as they were
-// The folder holds prices.json (for the app), postage.json (what stores charge to post to 2527) and state.json
-// (what the scanner remembers between runs).
+// The folder holds prices.json (for the app), history/ (what everything used to cost), postage.json (what stores charge
+// to post to 2527) and state.json (what the scanner remembers between runs).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { getJson } from './lib.mjs';
 import { groupRows } from './group.mjs';
 import { SlowDown } from './assistant.mjs';
 import { readDeals } from './deals.mjs';
+import { keepHistory } from './history.mjs';
 import { manualEbay } from './market.mjs';
 import { ROLLS, addPostage, dueStores, inItsMoney, packsFor, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
@@ -103,6 +104,7 @@ if (!args.includes('--no-postage')) {
     try { await refreshStore(s, cardsOf(s), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
   }
 }
+await keepHistory(dir, results);
 const posted = (g, i) => { const k = packsFor(g.kg, ROLLS[i]); return (k * g.p + g.po[i]) / (k * g.kg); };
 for (const s of stores) {
   const r = of(s);

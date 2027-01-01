@@ -1,0 +1,40 @@
+# Runs after every price check. Lets the app know there are new prices, and tells the phones whose price came up.
+name: alerts
+on:
+  workflow_run:
+    workflows: [scan, ebay, aliexpress]
+    types: [completed]
+    branches: [main]
+  schedule:
+    # Nothing is sent between 10pm and 7am, so this catches up with the night: 8:11am in Sydney, 7:11am in winter.
+    - cron: '11 21 * * *'
+  workflow_dispatch:
+    inputs:
+      now:
+        description: Send them even if it's night
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: alerts
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          mkdir -p out
+          git fetch -q --depth=1 origin data
+          git show FETCH_HEAD:prices.json > out/prices.json
+          node alerts.mjs --dir out --ref "$(git rev-parse FETCH_HEAD)" ${{ inputs.now && '--now' || '' }}

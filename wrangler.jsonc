@@ -5,5 +5,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "kv_namespaces": [{ "binding": "DATA", "id": "0149a9569a4b4341842067f71e87383b" }]
+  "kv_namespaces": [{ "binding": "DATA", "id": "0149a9569a4b4341842067f71e87383b" }],
+  "observability": { "enabled": true }
+  // It also has a secret, VAPID: the key that signs price alerts. The public half is PUSH_KEY in public/index.html.
 }

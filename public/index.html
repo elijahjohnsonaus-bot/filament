@@ -60,6 +60,9 @@ ul{list-style:none}
 .find input::-webkit-search-cancel-button{-webkit-appearance:none;width:18px;height:18px;background:var(--band-mute);clip-path:polygon(18% 8%,50% 40%,82% 8%,92% 18%,60% 50%,92% 82%,82% 92%,50% 60%,18% 92%,8% 82%,40% 50%,8% 18%)}
 .fbtn{height:46px;padding:0 16px;border-radius:10px;background:var(--lilac);color:#1b1233;font-weight:700;display:flex;align-items:center;gap:8px}
 .fbtn b{min-width:22px;height:22px;border-radius:11px;background:#1b1233;color:var(--lilac);font-size:14px;line-height:22px;text-align:center;padding:0 6px}
+.bell{flex:none;width:46px;height:46px;border-radius:10px;background:var(--band-field);display:grid;place-items:center}
+.bell svg{width:25px;height:25px;fill:none;stroke:var(--lilac);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.bell.on path:first-child{fill:var(--lilac)}
 .slide{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .slide::-webkit-scrollbar{display:none}
 .mats .in{padding-block:0 12px}
@@ -150,6 +153,7 @@ ul{list-style:none}
 .more{display:block;width:100%;margin-top:12px;padding:14px;border-radius:10px;border:2px solid var(--line);font-weight:700;text-align:center}
 .empty{padding:36px 0;text-align:center}
 .empty p{color:var(--mute);margin:4px 0 14px}
+.empty .tell{margin:18px auto 0}
 footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
 footer p{max-width:68ch}
 footer p+p,.out+p{margin-top:12px}
@@ -182,6 +186,41 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
 .st div+div{text-align:right;flex:none}
 .st .bad{color:var(--ink);font-weight:600}
 #storesbody>h3{font-size:17px;margin:20px 0 6px}
+/* What it used to cost */
+.past{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;max-width:520px;font-size:14px;color:var(--mute);font-feature-settings:"tnum"}
+.ys{display:flex;flex-direction:column;justify-content:space-between;text-align:right;line-height:1;margin-block:-2px}
+.plot{position:relative;height:64px;touch-action:pan-y;cursor:crosshair}
+.plot svg{display:block;width:100%;height:100%;overflow:visible}
+.plot path{fill:none;vector-effect:non-scaling-stroke}
+.plot .grid{stroke:var(--line);stroke-width:1}
+.plot .line{stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plot b{position:absolute;right:-5px;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--page)}
+.mark-x{position:absolute;inset-block:0;width:1px;background:var(--mute)}
+.xs{grid-column:2;display:flex;justify-content:space-between;margin-top:4px}
+
+/* Price alerts */
+.al-new{padding:18px 0 20px}
+.al-new strong{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.al-at{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px}
+.al-at span{display:flex;align-items:center;gap:2px;height:48px;padding:0 12px;border:2px solid var(--accent);border-radius:10px;font:800 30px/1 var(--tick)}
+.al-at input{width:2.4em;min-width:0;padding:0;border:0;background:none;font:inherit;font-feature-settings:"tnum";outline:0}
+.al-at span:focus-within{outline:3px solid var(--lilac);outline-offset:2px}
+.al-new .say{margin-top:10px;color:var(--mute);font-size:15px}
+.al-new ol{margin:12px 0 0;padding-left:22px}
+.al-new li{padding:3px 0}
+.al-list{padding-top:14px}
+.al-new~.al-list{border-top:1px solid var(--line)}
+.al-list h3{font-size:17px;font-weight:700}
+.al{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.al>button:first-child{flex:1;min-width:0;padding:11px 0}
+.al b{display:block;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.al span{display:block;color:var(--mute);font-size:15px}
+.al .del{flex:none;width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;color:var(--mute)}
+.al .x{width:13px;height:13px;background:currentColor;clip-path:polygon(12% 0,50% 38%,88% 0,100% 12%,62% 50%,100% 88%,88% 100%,50% 62%,12% 100%,0 88%,38% 50%,0 12%)}
+.al-list .opt{margin-top:6px}
+.tell{display:flex;align-items:center;gap:8px;margin-top:16px;padding:6px 0;color:var(--accent);font-weight:650}
+.tell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+@media (max-width:389px){.tools{gap:8px}.tools .seg button{padding-inline:9px}.sort select{padding-right:22px}.sort::after{right:4px}}
 @media (max-width:379px){.views{gap:0}.views button{padding-inline:10px}}
 @media (max-width:479px){.four .views{gap:0}.four .views button{padding-inline:9px;font-size:15px}.four .views b{margin-left:4px}}
 @media (max-width:399px){.four .mark{font-size:26px}.four .mark i{width:17px;height:17px;border-width:5px}.four .views button{padding-inline:7px}}
@@ -217,6 +256,7 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
   <label class="sr" for="q">Search filament</label>
   <input id="q" type="search" placeholder="Brand, type or colour" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
   <button type="button" class="fbtn" id="fopen">Filters<b id="fnum" hidden></b></button>
+  <button type="button" class="bell" id="bell" aria-label="Price alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a6 6 0 0 0-6 6v4.3L4.3 17h15.4L18 13.5V9.2a6 6 0 0 0-6-6Z"/><path d="M9.7 20a2.5 2.5 0 0 0 4.6 0"/></svg></button>
 </div></div>
 <div class="band mats"><div class="in"><div class="slide" id="mats" role="group" aria-label="Material"></div></div></div>
 
@@ -254,6 +294,10 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
   <div class="dh"><h2 id="stores-h">Stores</h2><button type="button" id="sclose">Close</button></div>
   <div class="db" id="storesbody"></div>
 </dialog>
+<dialog id="alerts" aria-labelledby="alerts-h">
+  <div class="dh"><h2 id="alerts-h">Price alerts</h2><button type="button" id="aclose">Close</button></div>
+  <div class="db" id="alertsbody"></div>
+</dialog>
 <div id="filters"></div>
 <noscript>FilaOz needs JavaScript to show prices.</noscript>
 
@@ -264,60 +308,32 @@ const PAGE = 40;
 const FAMILIES = [['K', 'Black', '#17181b'], ['W', 'White', '#f6f6f3'], ['S', 'Grey and silver', '#9a9da4'], ['R', 'Red', '#d3262b'], ['O', 'Orange', '#f0761e'], ['Y', 'Yellow and gold', '#f4cd1c'], ['G', 'Green', '#2f9a4b'],
   ['B', 'Blue', '#2165c9'], ['V', 'Purple', '#7a45b8'], ['P', 'Pink', '#f283b0'], ['N', 'Brown and beige', '#8a6244'], ['C', 'Clear and natural', 'clear'], ['M', 'More than one colour', 'many']];
 const SIZES = [['', 'Any size'], ['one', 'Single'], ['bulk', 'Bulk']];
-const ROLLS = [1, 2, 4, 10]; // the order sizes the scanner finds postage for (postage.mjs)
 const KINDS = [['brand', "Brands' own stores"], ['shop', 'Australian shops'], ['overseas', 'Shipped from overseas']];
 // Brands that also sell on eBay and Amazon here. A shop's own brand doesn't, so there's nothing to look up.
 const ON_MARKETS = new Set(['Bambu Lab', 'Creality', 'SUNLU', 'eSUN', 'Polymaker', 'ELEGOO', 'JAYO', 'Anycubic', 'Flashforge', 'Geeetech', 'Kingroon', 'QIDI', 'Snapmaker', 'Overture', 'ERYONE', 'AMOLEN', 'ZIRO', 'iSANMATE', 'TECBEARS', 'HATCHBOX', 'Sovol', 'GIANTARM', 'TINMORRY', 'R3D', 'Voxelab', 'CC3D', 'Inslogic']);
 const MANY = ['#d3262b', '#f0761e', '#f4cd1c', '#2f9a4b', '#2165c9', '#7146b6'];
 
-const $ = (id) => document.getElementById(id);
-function h(tag, props, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v == null || v === false) continue;
-    if (k === 'class') e.className = v; else if (k === 'bg') e.style.background = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
-  }
-  e.append(...kids.flat().filter((x) => x != null && x !== false));
-  return e;
-}
+// <match>
+// Which products fit, what they cost and how that's put into words. alerts.mjs runs this part as well, straight from
+// this file, so a price alert finds exactly what the app would show.
+const ROLLS = [1, 2, 4, 10]; // the order sizes the scanner finds postage for (postage.mjs)
+const MARKET = { ebay: 'eBay', ali: 'AliExpress' }; // views whose prices already include postage
+const DEFAULTS = { m: [], b: [], f: [], s: [], size: '', sort: 'pk', dia: '1.75', spool: '', sale: false, rolls: 1 };
 const money = (n) => '$' + n.toFixed(2).replace(/\.00$/, '');
 const weight = (kg) => (kg < 1 ? Math.round(kg * 1000) + ' g' : +kg.toFixed(2) + ' kg');
 const plain = (s) => String(s || '').toLowerCase().replace(/\bgray\b/g, 'grey').replace(/\bcolor\b/g, 'colour');
-const count = (n, one, many = one + 's') => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
-const safe = (u) => (/^https:\/\//.test(u) ? u : '#');
-function ago(iso) {
-  const m = (Date.now() - Date.parse(iso)) / 6e4;
-  if (!(m >= 0)) return 'just now';
-  if (m < 60) return `${Math.max(1, Math.round(m))} min ago`;
-  if (m < 60 * 36) return `${Math.round(m / 60)} h ago`;
-  return `${Math.round(m / 1440)} days ago`;
+const cents = (n) => Math.round(n * 100) / 100;
+
+// Turns saved filters, or the ones inside an alert, into a complete set.
+function filters(from) {
+  const F = { ...DEFAULTS, q: '', col: '', item: '', itemName: '' };
+  for (const k of Object.keys(F)) if (typeof from?.[k] === typeof F[k]) F[k] = from[k];
+  for (const k of ['m', 'b', 'f', 's']) F[k] = new Set(Array.isArray(F[k]) ? F[k] : []);
+  if (!ROLLS.includes(F.rolls)) F.rolls = 0;
+  return F;
 }
 
-// ------------------------------------------------------------------ what's picked, remembered on this phone
-
-const DEFAULTS = { m: [], b: [], f: [], s: [], size: '', sort: 'pk', dia: '1.75', spool: '', sale: false, rolls: 1 };
-const saved = (() => { try { return JSON.parse(localStorage.getItem('filaoz:v2')) || {}; } catch { return {}; } })();
-const S = { ...DEFAULTS, ...saved, q: '', col: '', view: 'shops' };
-for (const k of ['m', 'b', 'f', 's']) S[k] = new Set(Array.isArray(S[k]) ? S[k] : []);
-if (!ROLLS.includes(S.rolls)) S.rolls = 0;
-function save() {
-  const out = {};
-  for (const k of Object.keys(DEFAULTS)) out[k] = S[k] instanceof Set ? [...S[k]] : S[k];
-  try { localStorage.setItem('filaoz:v2', JSON.stringify(out)); } catch { /* private tab */ }
-}
-
-// ------------------------------------------------------------------ data
-
-let D = null; // shop prices
-let E = null; // eBay prices
-let A = null; // AliExpress prices
-const MARKET = { ebay: 'eBay', ali: 'AliExpress' }; // views whose prices already include postage
-let STORE = {};
-let LINES = new Map(); // same product line -> the cards that sell it
-let shown = PAGE;
-let fetchedAt = 0;
-let offline = false;
-
+// The same product line at another store has the same key.
 const SKIP_WORDS = new Set(['refill', 'refills', 'with', 'reusable', 'spool', 'series', 'the', 'new', 'for', 'value', 'package', 'special']);
 function lineKey(g) {
   if (!g.b) return '';
@@ -330,8 +346,145 @@ function prepare(groups, where) {
     g.f = g.f || [];
     g.off = g.cp > g.p ? 1 - g.p / g.cp : 0;
     g.hay = plain([g.t, g.b, g.m, g.f.join(' '), g.o, where(g), g.r ? 'refill' : ''].join(' '));
+    g.key = lineKey(g);
+    g.id = g.key || [g.s, plain(g.t), g.r ? 1 : 0, g.kg > 1.5 ? 1 : 0].join('|'); // what an alert for one product goes by
   }
+  return groups;
 }
+
+// What you'd pay for this many rolls: q packs for p dollars, sh postage (null when nobody knows, undefined when
+// postage is off), pk per kg all up. Four rolls is four 1 kg packs, but a single 5 kg pack.
+const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
+function order(g, rolls, view) {
+  if (MARKET[view]) return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk };
+  if (!rolls) return { q: 1, p: g.p, pk: g.pk };
+  const i = ROLLS.indexOf(rolls);
+  const q = packsFor(g.kg, rolls);
+  const sh = g.po?.[i] ?? null;
+  return { q, p: q * g.p, sh, about: !!g.pa?.includes(i), pk: sh ? (q * g.p + sh) / (q * g.kg) : g.pk };
+}
+
+function fits(g, F, view, skip) {
+  if (F.item && g.id !== F.item) return false;
+  if (skip !== 'm' && F.m.size && !F.m.has(g.m)) return false;
+  if (skip !== 'b' && F.b.size && !F.b.has(g.b || '-')) return false;
+  if (skip !== 'f' && F.f.size && ![...F.f].every((f) => g.f.includes(f))) return false;
+  if (view === 'shops' && skip !== 's' && F.s.size && !F.s.has(g.s)) return false;
+  if (F.dia && g.d && String(g.d) !== F.dia) return false;
+  if (F.size === 'one' && g.kg > 1.5) return false;
+  if (F.size === 'bulk' && g.kg < 2) return false;
+  if (F.spool === 'spool' && g.r) return false;
+  if (F.spool === 'refill' && !g.r) return false;
+  if (F.sale && g.off < 0.05) return false;
+  return true;
+}
+// The colours of a card that fit the search and the colour dot. None means the card doesn't fit.
+const wordsOf = (q) => plain(q).split(/\s+/).filter(Boolean);
+function hits(g, F, words) {
+  let c = g.c;
+  if (F.col) c = c.filter((x) => x[3] === F.col);
+  if (words.length && c.length) {
+    const left = words.filter((w) => !g.hay.includes(w));
+    if (left.length) c = c.filter((x) => { const n = plain(x[0]); return left.every((w) => n.includes(w)); });
+  }
+  return c;
+}
+function find(groups, F, view) {
+  const words = wordsOf(F.q);
+  const out = [];
+  for (const g of groups) { if (!fits(g, F, view)) continue; const c = hits(g, F, words); if (c.length) out.push({ g, c, o: order(g, F.rolls, view) }); }
+  const pay = (r) => r.o.p + (r.o.sh || 0);
+  const by = { pk: () => 0, pay: (a, b) => pay(a) - pay(b), off: (a, b) => b.g.off - a.g.off }[F.sort] || (() => 0);
+  // Without its postage a price isn't comparable, so those go last.
+  const unknown = (r) => view === 'shops' && r.o.sh === null;
+  return out.sort((a, b) => unknown(a) - unknown(b) || by(a, b) || a.o.pk - b.o.pk);
+}
+// What an alert finds: everything in stock with a price that's certain and at or under its target (if it has one), and
+// the cheapest of those. It looks everywhere, unless it's about one product or certain stores.
+function lookUp(data, F, at = null) {
+  let n = 0;
+  let best = null;
+  for (const view of F.item || F.s.size ? ['shops'] : ['shops', 'ebay', 'ali']) {
+    const found = find(data[view] || [], { ...F, sort: 'pk' }, view).filter((r) => r.o.sh !== null && (at == null || cents(r.o.pk) <= at));
+    n += found.length;
+    if (found.length && (!best || found[0].o.pk < best.o.pk)) best = { ...found[0], view };
+  }
+  return { n, best };
+}
+
+// What a card used to cost (history.mjs): the lowest price among its colours from each day something changed, in
+// today's dollars. 0 means it couldn't be bought.
+const itemKey = (g, c) => (c[1].match(/[?&]variant=(\d+)/)?.[1] || c[1]) + (g.n ? '|' + g.n : '');
+function priceLine(past, g, fx = 1) {
+  const lines = g.c.map((c) => past.v[itemKey(g, c)]).filter(Boolean);
+  const on = (line, day) => { let p = 0; for (let i = 0; i < line.length && line[i] <= day; i += 2) p = line[i + 1]; return p; };
+  const out = [];
+  for (const day of [...new Set(lines.flatMap((l) => l.filter((_, i) => i % 2 === 0)))].sort((a, b) => a - b)) {
+    const all = lines.map((l) => on(l, day)).filter(Boolean);
+    const p = all.length ? cents(Math.min(...all) * fx) : 0;
+    if (!out.length || out.at(-1)[1] !== p) out.push([day, p]);
+  }
+  return out;
+}
+
+const postText = (o) => (o.sh == null ? 'not known' : o.sh ? (o.about ? 'about ' : '') + money(o.sh) : o.about ? 'probably free' : 'free');
+// The pack and what it costs, in parts that each stay on one line.
+function packText(g, o) {
+  const one = Math.abs(g.kg - 1) < 0.001;
+  const w = weight(g.kg);
+  if (o.sh === undefined && one) return [g.r ? '1 kg refill' : '1 kg roll'];
+  const what = o.q > 1 ? `${o.q} × ${w}${g.r ? ' refills' : ''}` : g.r ? (one ? '1 kg refill' : `${w} of refills`) : w;
+  const text = `${what} for ${money(o.p)}`;
+  return o.sh === undefined ? [text] : o.sh === null ? [text, 'plus postage'] : [text, `${o.sh ? '+ ' : ''}${postText(o)} postage`];
+}
+// </match>
+
+const $ = (id) => document.getElementById(id);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'bg') e.style.background = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.flat().filter((x) => x != null && x !== false));
+  return e;
+}
+const count = (n, one, many = one + 's') => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
+const safe = (u) => (/^https:\/\//.test(u) ? u : '#');
+function ago(iso) {
+  const m = (Date.now() - Date.parse(iso)) / 6e4;
+  if (!(m >= 0)) return 'just now';
+  if (m < 60) return `${Math.max(1, Math.round(m))} min ago`;
+  if (m < 60 * 36) return `${Math.round(m / 60)} h ago`;
+  return `${Math.round(m / 1440)} days ago`;
+}
+
+// ------------------------------------------------------------------ what's picked, remembered on this phone
+
+const saved = (() => { try { return JSON.parse(localStorage.getItem('filaoz:v2')) || {}; } catch { return {}; } })();
+const S = { ...filters(saved), view: 'shops' };
+// Opened from a notification: show what it's about. That doesn't replace the filters that were remembered.
+try {
+  const asked = JSON.parse(new URLSearchParams(location.search).get('show'));
+  if (asked) { Object.assign(S, filters(asked), { view: ['ebay', 'ali', 'deals'].includes(asked.v) ? asked.v : 'shops' }); $('q').value = S.q; history.replaceState(null, '', location.pathname); }
+} catch { /* an ordinary visit */ }
+function save() {
+  const out = {};
+  for (const k of Object.keys(DEFAULTS)) out[k] = S[k] instanceof Set ? [...S[k]] : S[k];
+  try { localStorage.setItem('filaoz:v2', JSON.stringify(out)); } catch { /* private tab */ }
+}
+
+// ------------------------------------------------------------------ data
+
+let D = null; // shop prices
+let E = null; // eBay prices
+let A = null; // AliExpress prices
+let STORE = {};
+let LINES = new Map(); // same product line -> the cards that sell it
+let shown = PAGE;
+let fetchedAt = 0;
+let offline = false;
+
 async function getJSON(url) {
   const r = await fetch(url, { cache: 'no-cache' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -364,59 +517,12 @@ async function refresh() {
   if (E) prepare(E.groups, () => 'ebay');
   if (A) prepare(A.groups, () => 'aliexpress');
   LINES = new Map();
-  for (const g of D.groups) { g.key = lineKey(g); if (g.key) { if (!LINES.has(g.key)) LINES.set(g.key, []); LINES.get(g.key).push(g); } }
+  for (const g of D.groups) if (g.key) { if (!LINES.has(g.key)) LINES.set(g.key, []); LINES.get(g.key).push(g); }
   fetchedAt = Date.now();
 }
-// What you'd pay for the number of rolls that's picked: q packs for p dollars, sh postage (null when nobody knows,
-// undefined when postage is off), pk per kg all up. Four rolls is four 1 kg packs, but a single 5 kg pack.
-const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
-function order(g, rolls = S.rolls) {
-  if (MARKET[S.view]) return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk };
-  if (!rolls) return { q: 1, p: g.p, pk: g.pk };
-  const i = ROLLS.indexOf(rolls);
-  const q = packsFor(g.kg, rolls);
-  const sh = g.po?.[i] ?? null;
-  return { q, p: q * g.p, sh, about: !!g.pa?.includes(i), pk: sh ? (q * g.p + sh) / (q * g.kg) : g.pk };
-}
+const results = () => find(rows(), S, S.view);
 const rows = () => (S.view === 'ebay' ? E?.groups || [] : S.view === 'ali' ? A?.groups || [] : D.groups);
 const linkOf = (g, c) => safe(c[1].startsWith('http') ? c[1] : (STORE[g.s]?.base || '') + c[1]);
-
-// ------------------------------------------------------------------ filtering
-
-let words = [];
-function fits(g, skip) {
-  if (skip !== 'm' && S.m.size && !S.m.has(g.m)) return false;
-  if (skip !== 'b' && S.b.size && !S.b.has(g.b || '-')) return false;
-  if (skip !== 'f' && S.f.size && ![...S.f].every((f) => g.f.includes(f))) return false;
-  if (S.view === 'shops' && skip !== 's' && S.s.size && !S.s.has(g.s)) return false;
-  if (S.dia && g.d && String(g.d) !== S.dia) return false;
-  if (S.size === 'one' && g.kg > 1.5) return false;
-  if (S.size === 'bulk' && g.kg < 2) return false;
-  if (S.spool === 'spool' && g.r) return false;
-  if (S.spool === 'refill' && !g.r) return false;
-  if (S.sale && g.off < 0.05) return false;
-  return true;
-}
-// The colours of a card that fit the search and the colour dot. None means the card doesn't fit.
-function hits(g) {
-  let c = g.c;
-  if (S.col) c = c.filter((x) => x[3] === S.col);
-  if (words.length && c.length) {
-    const left = words.filter((w) => !g.hay.includes(w));
-    if (left.length) c = c.filter((x) => { const n = plain(x[0]); return left.every((w) => n.includes(w)); });
-  }
-  return c;
-}
-function results() {
-  words = plain(S.q).split(/\s+/).filter(Boolean);
-  const out = [];
-  for (const g of rows()) { if (!fits(g)) continue; const c = hits(g); if (c.length) out.push({ g, c, o: order(g) }); }
-  const pay = (r) => r.o.p + (r.o.sh || 0);
-  const by = { pk: () => 0, pay: (a, b) => pay(a) - pay(b), off: (a, b) => b.g.off - a.g.off }[S.sort];
-  // Without its postage a price isn't comparable, so those go last.
-  const unknown = (r) => S.view === 'shops' && r.o.sh === null;
-  return out.sort((a, b) => unknown(a) - unknown(b) || by(a, b) || a.o.pk - b.o.pk);
-}
 
 // ------------------------------------------------------------------ drawing
 
@@ -438,16 +544,6 @@ function coil(g, colours) {
 function ticket(v) {
   const [d, c] = v.toFixed(2).split('.');
   return h('span', { class: 'tick', 'aria-hidden': 'true' }, '$' + d, h('sup', null, c));
-}
-const postText = (o) => (o.sh == null ? 'not known' : o.sh ? (o.about ? 'about ' : '') + money(o.sh) : o.about ? 'probably free' : 'free');
-// The pack and what it costs, in parts that each stay on one line.
-function packText(g, o) {
-  const one = Math.abs(g.kg - 1) < 0.001;
-  const w = weight(g.kg);
-  if (o.sh === undefined && one) return [g.r ? '1 kg refill' : '1 kg roll'];
-  const what = o.q > 1 ? `${o.q} × ${w}${g.r ? ' refills' : ''}` : g.r ? (one ? '1 kg refill' : `${w} of refills`) : w;
-  const text = `${what} for ${money(o.p)}`;
-  return o.sh === undefined ? [text] : o.sh === null ? [text, 'plus postage'] : [text, `${o.sh ? '+ ' : ''}${postText(o)} postage`];
 }
 function colourText(r) {
   const named = r.c.filter((c) => c[0]);
@@ -489,6 +585,49 @@ const picture = (u) => (/^https:\/\/cdn\.shopify\.com\//.test(u) ? u + '?width=2
 function colourLinks(g, list) {
   return list.map((c) => h('a', { href: linkOf(g, c), target: '_blank', rel: 'noopener' }, h('i', { bg: dot(c[2]), 'aria-hidden': 'true' }), c[0] || 'Open'));
 }
+// The card's price over time, once there's something to tell. It loads after the details have opened, so it goes near the
+// bottom, where it can't push a link away from a finger.
+const PAST = {};
+const past = (key) => (PAST[key] ??= getJSON(`history/${key}.json`).then((r) => r.json()).catch(() => { delete PAST[key]; return null; }));
+const shortDay = (d) => new Date(d * 864e5).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+async function drawPast(g, box) {
+  const H = await past(g.s);
+  const line = H ? priceLine(H, g, STORE[g.s]?.fx) : [];
+  const today = Date.parse(new Date().toLocaleDateString('en-CA')) / 864e5;
+  if (!line.length) return;
+  if (Math.abs(line.at(-1)[1] - g.p) > 0.02) line.push([Math.max(today, line.at(-1)[0]), g.p]);
+  const [from, first] = line[0];
+  if (today - from < 3) return;
+  const sold = line.filter((x) => x[1]);
+  const low = sold.reduce((a, b) => (b[1] < a[1] ? b : a));
+  if (sold.every((x) => x[1] === first)) { box.replaceChildren(h('p', { class: 'small' }, `It's been ${money(first)} since ${from === H.from ? 'at least ' : ''}${shortDay(from)}.`)); return; }
+  const [since, now] = line.at(-1);
+  const before = line.at(-2)[1];
+  const lately = !before ? `Back in stock since ${shortDay(since)}.` : `${now < before ? 'Down' : 'Up'} from ${money(before)} on ${shortDay(since)}.`;
+  const text = low[1] === before ? `It was ${money(before)} until ${shortDay(since)}, the lowest since ${shortDay(from)}.` : `${lately} ${low[1] === now ? `This is the lowest since ${shortDay(from)}.` : `The lowest was ${money(low[1])}, on ${shortDay(low[0])}.`}`;
+  const high = Math.max(...sold.map((x) => x[1]));
+  const X = (d) => ((d - from) / (today - from || 1)) * 100;
+  const Y = (p) => 3 + ((high - p) / (high - low[1])) * 34;
+  let path = '';
+  line.forEach(([d, p], i) => { if (p) path += `${i && line[i - 1][1] ? 'V' + Y(p) : `M${X(d)} ${Y(p)}`}H${X(line[i + 1]?.[0] ?? today)}`; });
+  const svg = (tag, props) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); return e; };
+  const plot = svg('svg', { viewBox: '0 0 100 40', preserveAspectRatio: 'none', role: 'img', 'aria-label': `Price since ${shortDay(from)}: ${line.map(([d, p]) => `${p ? money(p) : 'sold out'} from ${shortDay(d)}`).join(', ')}` });
+  for (const y of [3, 37]) plot.append(svg('path', { class: 'grid', d: `M0 ${y}H100` }));
+  plot.append(svg('path', { class: 'line', d: path }));
+  const say = h('p', { class: 'small', 'aria-live': 'polite' }, text);
+  const look = (e) => {
+    const b = plot.getBoundingClientRect();
+    const d = Math.round(from + Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * (today - from));
+    const p = line.filter((x) => x[0] <= d).at(-1)[1];
+    mark.style.left = X(d) + '%';
+    mark.hidden = false;
+    say.textContent = `${d === today ? 'Today' : shortDay(d)}: ${p ? money(p) : 'sold out'}`;
+  };
+  const mark = h('i', { class: 'mark-x', hidden: true });
+  const field = h('div', { class: 'plot', onpointerdown: look, onpointermove: look, onpointerleave: (e) => { if (e.pointerType === 'mouse') { mark.hidden = true; say.textContent = text; } } }, plot, mark, h('b', { style: `top:${(Y(now) / 40) * 100}%` }));
+  box.replaceChildren(h('h3', null, `Price since ${shortDay(from)}`), h('div', { class: 'past' }, h('div', { class: 'ys', 'aria-hidden': 'true' }, h('span', null, money(high)), h('span', null, money(low[1]))), field,
+    h('div', { class: 'xs', 'aria-hidden': 'true' }, h('span', null, shortDay(from)), h('span', null, 'Today'))), say);
+}
 function detail(r, id) {
   const { g } = r;
   const s = STORE[g.s];
@@ -496,7 +635,7 @@ function detail(r, id) {
   const shop = market || s?.name || 'the store';
   const facts = [];
   const price = `${money(g.p)} for ${weight(g.kg)}${!market && g.cp ? `, down from ${money(g.cp)}` : ''}`;
-  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, n) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
+  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, n, S.view) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
   const sh = market ? g.sh : sums[0].sh;
   const where = S.view === 'ali' ? 'Australia' : '2527'; // AliExpress only says what it costs per country
   facts.push(sh == null ? `${price}. ${market ? "Postage wasn't shown, so add it yourself." : "Postage to 2527 isn't known, so check it at the checkout."}`
@@ -505,7 +644,7 @@ function detail(r, id) {
   if (g.r) facts.push("This is a refill. It doesn't come with a spool.");
   if (g.e) facts.push(`The store's price list doesn't give the weight, so ${weight(g.kg)} is a guess from the shipping weight. Check it on the product page.`);
   if (g.d && g.d !== 1.75) facts.push(`${g.d} mm filament. It won't fit a 1.75 mm printer.`);
-  if (!market && s?.fx) facts.push(`Priced in US dollars. Converted at US$1 to A$${s.fx.toFixed(2)}.`);
+  if (!market && s?.fx) facts.push(`It charges in US dollars. This is at US$1 to A$${s.fx.toFixed(2)}, and your bank may add a fee.`);
   if (!market && s && !s.ok && s.scannedAt) facts.push(`${s.name} couldn't be read last time, so this price is from ${ago(s.scannedAt)}.`);
 
   const box = h('div', { class: 'detail', id });
@@ -527,11 +666,13 @@ function detail(r, id) {
     if (all.length > 12) { const b = h('button', { type: 'button', class: 'more', onclick: () => { grid.append(...colourLinks(g, all.slice(12))); b.remove(); } }, `Show all ${all.length} colours`); box.append(b); }
   }
   if (g.z) box.append(h('p', { class: 'small' }, `${count(g.z, 'other colour')} ${g.z === 1 ? 'is' : 'are'} sold out.`));
+  if (!market) { const old = h('div'); box.append(old); drawPast(g, old); }
+  if (!market) box.append(h('button', { type: 'button', class: 'tell', onclick: () => openAlerts({ item: g.id, itemName: g.b && !g.hay.startsWith(plain(g.b)) ? `${g.b} ${g.t}` : g.t, rolls: S.rolls, ...(S.col && { col: S.col }) }) }, bell(), 'Tell me if it gets cheaper'));
 
   if (!market && g.key) {
     const best = new Map();
     const cost = (x) => (x.o.sh === null ? 1e6 : 0) + x.o.pk;
-    for (const e of LINES.get(g.key) || []) { const x = { g: e, o: order(e) }; if (e.s !== g.s && !(best.has(e.s) && cost(best.get(e.s)) <= cost(x))) best.set(e.s, x); }
+    for (const e of LINES.get(g.key) || []) { const x = { g: e, o: order(e, S.rolls, S.view) }; if (e.s !== g.s && !(best.has(e.s) && cost(best.get(e.s)) <= cost(x))) best.set(e.s, x); }
     const others = [...best.values()].sort((a, b) => cost(a) - cost(b)).slice(0, 6);
     if (others.length) box.append(h('h3', null, 'The same filament elsewhere'), h('ul', { class: 'also' }, others.map((x) => h('li', null, h('a', { href: linkOf(x.g, x.g.c[0]), target: '_blank', rel: 'noopener' },
       h('span', null, STORE[x.g.s]?.name, h('em', null, units(packText(x.g, x.o), x.g.c.length > 1 ? count(x.g.c.length, 'colour') : x.g.c[0][0]))), h('b', null, `${money(x.o.pk)}/kg`))))));
@@ -579,7 +720,8 @@ function facet(key, title, options, { limit = 99, heads = null } = {}) {
   if (heads) for (const [hk, hl] of heads) { const of = options.filter((o) => o[2] === hk); if (of.length) body.append(h('h4', null, hl), ...of.map(make)); } else body.append(...options.map(make));
   function sync() {
     const n = {};
-    for (const g of rows()) { if (!fits(g, key) || !hits(g).length) continue; for (const v of key === 'f' ? g.f : [key === 'b' ? g.b || '-' : g.s]) n[v] = (n[v] || 0) + 1; }
+    const words = wordsOf(S.q);
+    for (const g of rows()) { if (!fits(g, S, S.view, key) || !hits(g, S, words).length) continue; for (const v of key === 'f' ? g.f : [key === 'b' ? g.b || '-' : g.s]) n[v] = (n[v] || 0) + 1; }
     let i = 0;
     for (const [v, l] of lines) { l.input.checked = S[key].has(v); l.num.textContent = n[v] || 0; l.el.classList.toggle('none', !n[v] && !S[key].has(v)); l.el.hidden = !(all || i < limit || S[key].has(v)); i++; }
     toggle.hidden = lines.size <= limit;
@@ -611,10 +753,11 @@ function buildFilters() {
 const wide = matchMedia('(min-width:960px)');
 function placeFilters() { (wide.matches ? $('side') : $('sheetbody')).append($('filters')); if (wide.matches && $('sheet').open) $('sheet').close(); }
 
-function clearAll() { for (const k of ['m', 'b', 'f', 's']) S[k].clear(); Object.assign(S, { dia: '1.75', spool: '', sale: false, size: '', col: '', q: '' }); $('q').value = ''; change(); }
+function clearAll() { for (const k of ['m', 'b', 'f', 's']) S[k].clear(); Object.assign(S, { dia: '1.75', spool: '', sale: false, size: '', col: '', q: '', item: '', itemName: '' }); $('q').value = ''; change(); }
 function drawPills() {
   const on = [];
   const add = (label, off) => on.push(h('button', { type: 'button', 'aria-label': `Remove ${label}`, onclick: () => { off(); change(); } }, label, h('i', { class: 'x' })));
+  if (S.item) add(S.itemName, () => { S.item = ''; S.itemName = ''; });
   if (S.col) add(FAMILIES.find((f) => f[0] === S.col)[1], () => { S.col = ''; });
   for (const b of S.b) add(b === '-' ? 'No brand given' : b, () => S.b.delete(b));
   for (const f of S.f) add(f, () => S.f.delete(f));
@@ -699,7 +842,146 @@ function drawViews() {
     : h('p', null, "There are no eBay prices yet. They'll show up here once the eBay keys are added. ", mine()));
   if (S.view === 'ali') $('note').replaceChildren(h('h2', null, 'AliExpress'), h('p', null, `Each price includes GST and postage to Australia. Nothing over $40 per kg. Checked ${ago(A.checkedAt)}. `, mine(2)));
   if (S.view === 'deals') $('note').replaceChildren(h('h2', null, 'Filament deals from OzBargain'),
-    h('p', null, `Good prices that people have spotted, eBay and Amazon included. Tap one for its code, postage and conditions. ${D.deals ? `Checked ${ago(D.deals.at)}. ` : "The list couldn't be read lately. "}`, link('See them all', 'https://www.ozbargain.com.au/tag/3d-printer-filament')));
+    h('p', null, `Good prices that people have spotted, eBay and Amazon included. Tap one for its code, postage and conditions. ${D.deals ? `Checked ${ago(D.deals.at)}. ` : "The list couldn't be read lately. "}`, link('See them all', 'https://www.ozbargain.com.au/tag/3d-printer-filament')),
+    h('button', { type: 'button', class: 'tell', onclick: () => openAlerts(null) }, bell(), AL.list.some((a) => a.id === 'deals') ? "You'll hear about new ones" : 'Tell me about new ones'));
+}
+
+// ------------------------------------------------------------------ price alerts
+// An alert is { id, name, f, at, seen, made }: the filters that aren't at their default, the price per kg to wait for
+// (null: until it's in stock) and the price it already had when that was low enough. The list lives on this phone.
+// The worker keeps a copy with the phone's push address, and alerts.mjs goes through them after every scan.
+
+const PUSH_KEY = 'BPig8gb0sf-uZgyzgO6c814rdPKs1ehL5ln5ar233woyLUE-JsrohM3ABUrNCtX0OVc5Qd221b0fBCAaWJmTc1c'; // phones check that messages are signed with the other half, a secret in the worker
+const CAN_PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ON_HOME = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const AL = { list: [], to: '', on: 0 }; // `to` is the push address the worker has them under, `on` when it last said so
+try { Object.assign(AL, JSON.parse(localStorage.getItem('filaoz:alerts'))); } catch { /* none yet */ }
+if (!Array.isArray(AL.list)) AL.list = [];
+
+function bell() { const s = $('bell').firstElementChild.cloneNode(true); return s; }
+function defOf(F) {
+  const out = { rolls: F.rolls };
+  for (const k of ['m', 'b', 'f', 's']) if (F[k].size && (k !== 's' || S.view === 'shops')) out[k] = [...F[k]];
+  for (const k of ['size', 'spool', 'col', 'item', 'itemName', 'sale']) if (F[k]) out[k] = F[k];
+  if (F.q.trim()) out.q = F.q.trim();
+  if (F.dia !== DEFAULTS.dia) out.dia = F.dia;
+  return out;
+}
+function nameOf(f) {
+  const or = (list, say = (x) => x) => (list || []).map(say).join(' or ');
+  const all = [f.itemName, or(f.b, (b) => (b === '-' ? 'No brand given' : b)), or(f.m), ...(f.f || []), f.q && `“${f.q}”`, f.col && FAMILIES.find((x) => x[0] === f.col)?.[1], f.spool && (f.spool === 'refill' ? 'Refill' : 'On a spool'),
+    f.size && (f.size === 'one' ? 'Single' : 'Bulk'), f.sale && 'Reduced', f.dia != null && (f.dia ? f.dia + ' mm' : 'Any diameter'), or(f.s, (s) => STORE[s]?.name || s)].filter(Boolean);
+  const name = all.join(', ') || 'Any filament';
+  return name.length > 150 ? name.slice(0, 149) + '…' : name;
+}
+const everywhere = () => ({ shops: D.groups, ebay: E && !E.byHand ? E.groups : [], ali: A?.groups || [] });
+const placeOf = (r) => (MARKET[r.view] ? 'on ' + MARKET[r.view] : 'at ' + (STORE[r.g.s]?.name || r.g.s));
+const posted = (f) => (!f.rolls ? 'before postage' : f.rolls > 1 ? `with postage for ${f.rolls} rolls` : 'with postage');
+// The next round number that's at least 2% less.
+const lower = (pk) => { const step = pk > 30 ? 1 : 0.5; return Math.floor((pk * 0.98) / step) * step; };
+
+async function tell(body) {
+  const r = await fetch('alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { why: j.error });
+  return j;
+}
+// This phone's push address. Makes one if there isn't any, which needs permission first.
+async function address() {
+  await navigator.serviceWorker.register('sw.js');
+  const { pushManager } = await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(PUSH_KEY.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  let sub = await pushManager.getSubscription();
+  const was = sub?.options?.applicationServerKey;
+  if (was && String(new Uint8Array(was)) !== String(key)) { await sub.unsubscribe(); sub = null; }
+  return sub || pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+}
+async function keep(list) {
+  const sub = await address();
+  const got = await tell({ sub, list });
+  if (!list.length) await sub.unsubscribe();
+  Object.assign(AL, { list: got.list, to: list.length ? sub.endpoint : '', on: Date.now() });
+  try { localStorage.setItem('filaoz:alerts', JSON.stringify(AL)); } catch { /* private tab */ }
+  drawBell();
+}
+// If the worker or the phone lost the list, the other one still has it.
+async function matchUp() {
+  if (!CAN_PUSH || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!AL.list.length && !(await reg?.pushManager.getSubscription())) return;
+    const sub = await address();
+    if (AL.list.length && sub.endpoint === AL.to && Date.now() - AL.on < 2 * 864e5) return;
+    const { list } = await tell({ sub });
+    if (AL.list.length && !list.length) await keep(AL.list);
+    else if (list.length) { Object.assign(AL, { list: AL.list.length ? AL.list : list, to: sub.endpoint, on: Date.now() }); localStorage.setItem('filaoz:alerts', JSON.stringify(AL)); drawBell(); }
+  } catch { /* next time */ }
+}
+function drawBell() {
+  $('bell').classList.toggle('on', AL.list.length > 0);
+  $('bell').setAttribute('aria-label', AL.list.length ? `Price alerts, ${AL.list.length} on` : 'Price alerts');
+}
+
+let draft = null; // the filters for a new alert
+function openAlerts(f) { draft = f; drawAlerts(); if (!$('alerts').open) $('alerts').showModal(); $('alertsbody').scrollTop = 0; }
+// Saves the list this makes. Asking for permission has to come first and straight from the tap, or an iPhone refuses.
+async function saveAlerts(make, done) {
+  if (!CAN_PUSH) return drawAlerts();
+  const ok = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (ok !== 'granted') return drawAlerts(ok === 'denied' ? 'denied' : 'ask');
+  try { await keep(make(AL.list)); drawAlerts('', done); if (S.view === 'deals') drawViews(); } catch (e) { drawAlerts(e.why === 'full' ? 'full' : 'failed'); }
+}
+function addAlert(at) {
+  const { best } = lookUp(everywhere(), filters(draft), at);
+  const alert = { id: Date.now().toString(36), name: nameOf(draft), f: draft, at, made: new Date().toISOString(), ...(best && { seen: cents(best.o.pk) }) };
+  const same = (a) => a.id !== 'deals' && JSON.stringify(a.f) === JSON.stringify(alert.f);
+  return saveAlerts((list) => [...list.filter((a) => !same(a)), alert], alert.name);
+}
+const WRONG = {
+  ask: 'FilaOz can only tell you if you allow notifications. Tap the button again to get the question back.',
+  denied: APPLE ? "Notifications are switched off for FilaOz. Turn them on in your iPhone's Settings, under Notifications, FilaOz. Then try again." : "Notifications are blocked for FilaOz. Allow them in your browser's settings for this site, then try again.",
+  full: "FilaOz can't take alerts for any more phones.",
+  failed: "That didn't work. Check your connection and try again.",
+};
+function newAlert() {
+  const f = draft;
+  const name = h('strong', null, nameOf(f));
+  const { best } = lookUp(everywhere(), filters(f));
+  if (!best) return h('form', { class: 'al-new', onsubmit: (e) => { e.preventDefault(); addAlert(null); } }, name, h('p', { class: 'say' }, 'Nothing like this is in stock right now.'), h('button', { class: 'go' }, 'Tell me when it is'));
+  const now = cents(best.o.pk);
+  const input = h('input', { type: 'text', inputmode: 'decimal', maxlength: 6, autocomplete: 'off', 'aria-label': 'Dollars per kg', value: lower(now).toFixed(2), oninput: () => hint() });
+  const hintLine = h('p', { class: 'say', 'aria-live': 'polite' });
+  const read = () => { const n = cents(parseFloat(input.value.replace(',', '.'))); return n > 0 && n < 1000 ? n : null; };
+  const hint = (bad) => { const at = read(); hintLine.textContent = bad ? 'Type a price per kg, like 15.' : `That's ${posted(f)}. The cheapest is ${money(now)} now, ${best.g.kg > 1.5 ? `in a ${weight(best.g.kg)} pack ` : ''}${placeOf(best)}.${at >= now ? " You'll hear when something's cheaper than that." : ''}`; };
+  hint();
+  return h('form', { class: 'al-new', onsubmit: (e) => { e.preventDefault(); const at = read(); if (at) addAlert(at); else { hint(true); input.focus(); } } }, name,
+    h('label', { class: 'al-at' }, 'Tell me at', h('span', null, '$', input), 'per kg or less'), hintLine, h('button', { class: 'go' }, 'Turn on this alert'));
+}
+function drawAlerts(wrong, done) {
+  const parts = [];
+  const words = (title, ...rest) => h('div', { class: 'al-new' }, h('strong', null, title), ...rest);
+  if (!CAN_PUSH) {
+    parts.push(APPLE && !ON_HOME ? words('Put FilaOz on your Home Screen first', h('p', { class: 'say' }, 'An iPhone only lets apps on the Home Screen send alerts.'), h('ol', null, h('li', null, 'Tap the Share button, then Add to Home Screen.'), h('li', null, 'Open FilaOz from your Home Screen.'), h('li', null, 'Tap the bell again.')))
+      : APPLE ? words('This iPhone is too old for alerts', h('p', { class: 'say' }, 'They need iOS 16.4 or newer. Check for an update in Settings, General, Software Update.'))
+        : words("This browser can't show alerts", h('p', { class: 'say' }, 'Open FilaOz in Chrome, Edge, Firefox or Safari.')));
+  } else if (done) parts.push(words(done, h('p', { class: 'say', role: 'status' }, "The alert is on. FilaOz checks the prices twice a day and sends you a notification when one comes up.")));
+  else if (draft) parts.push(newAlert());
+  if (wrong) parts.push(h('p', { class: 'note', role: 'alert' }, WRONG[wrong]));
+  if (CAN_PUSH) {
+    const deals = h('input', { type: 'checkbox', checked: AL.list.some((a) => a.id === 'deals'), onchange: () => saveAlerts((list) => [...list.filter((a) => a.id !== 'deals'), ...(deals.checked ? [{ id: 'deals', name: 'New deals on OzBargain', made: new Date().toISOString() }] : [])]) });
+    const test = h('button', { type: 'button', class: 'link', onclick: async () => { test.disabled = true; try { test.textContent = (await tell({ sub: await address(), test: true })).sent ? 'Sent. Give it a few seconds.' : 'It was refused'; } catch { test.textContent = "That didn't work"; } } }, 'Send a test');
+    const mine = AL.list.filter((a) => a.id !== 'deals');
+    parts.push(h('section', { class: 'al-list' }, mine.length ? [h('h3', null, 'Your alerts'), h('ul', null, mine.map(alertRow))] : null,
+      h('label', { class: 'opt' }, deals, h('span', null, 'Tell me about new deals on OzBargain, eBay and Amazon included')), AL.list.length ? test : null));
+  }
+  $('alertsbody').replaceChildren(...parts);
+}
+function alertRow(a) {
+  const { best } = lookUp(everywhere(), filters(a.f));
+  const go = () => { Object.assign(S, filters(a.f), { view: best?.view || 'shops' }); $('q').value = S.q; $('alerts').close(); shown = PAGE; draw(); scrollTo(0, 0); };
+  return h('li', { class: 'al' }, h('button', { type: 'button', onclick: go }, h('b', null, a.name), h('span', null, `${a.at ? `${money(a.at)} per kg or less, ${posted(a.f)}` : "When it's in stock"}. ${best ? `Now ${money(cents(best.o.pk))}.` : 'Not in stock now.'}`)),
+    h('button', { type: 'button', class: 'del', 'aria-label': `Delete the alert for ${a.name}`, onclick: () => saveAlerts((list) => list.filter((x) => x.id !== a.id)) }, h('i', { class: 'x' })));
 }
 
 // ------------------------------------------------------------------ putting it together
@@ -711,13 +993,29 @@ function paint(from, to) {
     return [...(gap ? [h('li', { class: 'gap' }, "Postage isn't known for these", h('span', null, 'Their prices are before postage.'))] : []), row(r)];
   });
 }
+// Something that's only sold in another pack size is still in stock, so say that.
+function nothing() {
+  const size = S.size;
+  S.size = '';
+  const other = size ? results() : [];
+  S.size = size;
+  const say = (title, text, label, onclick) => h('li', { class: 'empty' }, h('h2', null, title), h('p', null, text), h('button', { type: 'button', class: 'go', onclick }, label));
+  if (!other.length) {
+    const li = say('Nothing in stock matches', 'Try a shorter search or fewer filters.', 'Clear everything', clearAll);
+    li.append(h('button', { type: 'button', class: 'tell', onclick: () => openAlerts(defOf(S)) }, bell(), "Tell me when it's in stock"));
+    return li;
+  }
+  const kg = [...new Set(other.map((r) => r.g.kg))].sort((x, y) => x - y).map(weight);
+  const sizes = kg.length > 3 ? `${kg[0]} to ${kg.at(-1)}` : kg.join(' and ');
+  return say(size === 'one' ? 'Only in bigger packs' : 'Only in smaller packs', `In stock in ${sizes} packs.`, `Show ${count(other.length, 'product')}`, () => { S.size = ''; change(); });
+}
 function drawList() {
   list = results();
   $('list').replaceChildren(...paint(0, shown));
   $('count').textContent = count(list.length, 'product');
   $('fdone').textContent = list.length ? `Show ${count(list.length, 'product')}` : 'Nothing matches';
   $('more').hidden = shown >= list.length;
-  if (!list.length && rows().length) $('list').append(h('li', { class: 'empty' }, h('h2', null, 'Nothing in stock matches'), h('p', null, 'Try a shorter search or fewer filters.'), h('button', { type: 'button', class: 'go', onclick: clearAll }, 'Clear everything')));
+  if (!list.length && rows().length) $('list').append(nothing());
   $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
 }
 function draw() {
@@ -739,6 +1037,8 @@ $('fclear').addEventListener('click', clearAll);
 $('fdone').addEventListener('click', () => $('sheet').close());
 $('status').addEventListener('click', () => $('stores').showModal());
 $('sclose').addEventListener('click', () => $('stores').close());
+$('bell').addEventListener('click', () => openAlerts(defOf(S)));
+$('aclose').addEventListener('click', () => $('alerts').close());
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 wide.addEventListener('change', placeFilters);
 placeFilters();
@@ -751,6 +1051,8 @@ async function start() {
   }
   buildFilters();
   draw();
+  drawBell();
+  matchUp();
 }
 start();
 
