@@ -44,6 +44,7 @@ export function judge(found, { id, price, currency }) {
   return { verdict: wrong ? 'currency' : 'different', saw: pool.slice(0, 4).map((f) => `${f.price} ${f.currency}`) };
 }
 
+const oneBuy = (g) => !/rolls$/.test(g.n || ''); // "Buy 10+ rolls" cards add up several, so their total is on no page
 const sample = (list, n) => { const pool = [...list]; const out = []; while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); return out; };
 
 const plainText = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
@@ -68,7 +69,7 @@ export async function checkOne(s, g, { get = getText, fx = s.fx } = {}) {
 // read, the numbers are not what an Australian shopper pays, so they must not reach the app.
 export async function selfCheck(s, groups, opt = {}) {
   const seen = [];
-  for (const g of sample(groups, 3)) {
+  for (const g of sample(groups.filter(oneBuy), 3)) {
     const r = await checkOne(s, g, opt);
     seen.push(r);
     if (r.verdict === 'match' || r.verdict === 'sold out on the page') return { ok: true, seen }; // the price agrees, it just sold since
@@ -87,7 +88,7 @@ export async function verify(data, { each = 2, only = [], log = () => {}, get = 
     const rule = rules[s.key];
     if (rule?.says) r.post = false;
     if (rule?.page) try { r.post = plainText(await get(s.base + rule.page)).includes(rule.says); } catch (e) { log(`${s.key} | delivery page: ${e.message}`); }
-    for (const g of sample(data.groups.filter((x) => x.s === s.key && !/rolls$/.test(x.n || '')), each)) {
+    for (const g of sample(data.groups.filter((x) => x.s === s.key && oneBuy(x)), each)) {
       await wait(s.key === 'bambu-au' ? 5000 : 1500);
       const one = await checkOne(s, g, { get });
       r.checked++;

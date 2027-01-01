@@ -110,6 +110,12 @@ test('a kit is weighed by its name, not by the first item in its stock code', ()
   assert.equal(r[0].kg, 6);
 });
 
+test('a minimum order counts as the pack', () => {
+  const [r] = one({ title: 'JAYO PLA-CF Carbon Fiber Filament 1.1KG', body_html: '<li>Minimum order quantity: <b>3 rolls</b>.</li>', variants: [v('Black', 30, { compare_at_price: '40' })] });
+  assert.deepEqual([r.kg, r.p, r.cp, r.pk, r.n], [3.3, 90, 120, 27.27, 'Buy 3+ rolls']);
+  assert.equal(one({ title: 'JAYO PLA 1.1KG', body_html: 'minimum tolerance 0.02', variants: [v('Black', 30)] })[0].n, '');
+});
+
 test('a print bed sheet named after a plastic is not filament', () => {
   assert.equal(one({ title: 'Prusa CORE One PA Nylon Powder-coated Print Sheet', variants: [v('Default Title', 83.99)] }).length, 0);
 });

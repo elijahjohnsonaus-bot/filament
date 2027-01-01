@@ -162,7 +162,7 @@ export async function refreshStore(store, cards, postage, opt = {}) {
   rec.tried = now;
   const keep = (r) => { if (r.points.length) Object.assign(work, { at: now, points: r.points }); work.asks = (work.asks || 0) + r.asks; };
   try {
-    const r = await askStore(store, cards, { known: work.points, before: work.asks, ...opt });
+    const r = await askStore(store, cards.filter((g) => !g.n), { known: work.points, before: work.asks, ...opt });
     keep(r);
     work.done = r.done;
     if (r.done && old) {

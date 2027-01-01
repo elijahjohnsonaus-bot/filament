@@ -381,6 +381,7 @@ export function normaliseProduct(store, p) {
   const titleBase = baseMaterial(title);
   const fx = store.fx || 1;
   let stated = null;
+  const least = Math.min(20, +(String(p.body_html || '').replace(/<[^>]+>/g, ' ').match(/\bminimum order(?: quantity)?\s*(?:is|of|:)?\s*(\d+)\s*(?:rolls?|spools?)\b/i)?.[1] || 1)); // a store that won't sell one
   const several = new Set((rawTitle.match(/\b(?:PLA|PETG|ABS|ASA|TPU|PCTG)\b/gi) || []).map((x) => x.toUpperCase())).size > 1;
   const out = [];
   for (const v of p.variants || []) {
@@ -454,8 +455,9 @@ export function normaliseProduct(store, p) {
     for (const [f, re] of [['Matte', /^matte?\s+(?=\S)/i], ['Silk', /^silk\s+(?=\S)/i], ['Translucent', /^(?:translucent|transparent)\s+(?=\S)/i], ['Sparkle', /^sparkle\s+(?=\S)/i]]) if (finish.includes(f)) colour = colour.replace(re, '');
     const row = makeRow({
       store, title: withBrand(name, brand), rest: rest.map((x) => cleanOption(x)).filter(Boolean), colour, base,
-      finish, d, kg: w.kg, est: w.est, price,
-      was: cmp && cmp > price ? cmp : null,
+      finish, d, kg: least > 1 && w.kg ? round2(w.kg * least) : w.kg, est: w.est, price: price * least,
+      was: cmp && cmp > price ? cmp * least : null,
+      note: least > 1 ? `Buy ${least}+ rolls` : '',
       avail: Boolean(v.available),
       refill,
       url: v.url || `${store.base}/products/${p.handle}?variant=${v.id}`,
