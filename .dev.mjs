@@ -1,21 +1,20 @@
 import { UA } from './lib.mjs';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const text = (h) => h.replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<(?:br|\/p|\/li|\/h\d|\/tr|\/div)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n');
-// CamelCamelCamel Australia: what do its robots file and its terms say about reading its feeds?
-for (const u of ['https://au.camelcamelcamel.com/robots.txt', 'https://au.camelcamelcamel.com/terms', 'https://au.camelcamelcamel.com/support', 'https://au.camelcamelcamel.com/features']) {
-  await wait(3000);
-  try { const r = await fetch(u, { headers: { 'user-agent': UA } }); const b = await r.text(); console.log('CC', u, r.status, r.headers.get('content-type'), b.length, r.headers.get('cf-mitigated') || '');
-    const t = /robots/.test(u) ? b : text(b); const lines = t.split('\n').map((x) => x.trim()).filter(Boolean);
-    for (const l of /robots/.test(u) ? lines.slice(0, 120) : lines.filter((x) => /rss|feed|robot|automat|scrap|crawl|spider|bot\b|api\b|personal|commercial|terms/i.test(x)).slice(0, 40)) console.log('CT', l.slice(0, 600));
-  } catch (e) { console.log('CC', u, e.message); }
-}
-// the other shops: 3DMA and grow3d, plus who Creative Monkey, TinyFab and OzFDM are and what they charge for postage
-for (const [host, paths] of [['https://3dma.au', ['/', '/robots.txt', '/all-filament/', '/shipping-returns/', '/contact-us/', '/about-us/']], ['https://www.grow3d.com.au', ['/', '/robots.txt', '/sitemap.xml', '/shop', '/contact', '/shipping']], ['https://www.creativemonkey.com.au', ['/policies/shipping-policy', '/policies/contact-information', '/policies/terms-of-service', '/policies/privacy-policy']], ['https://www.tinyfab3d.com.au', ['/policies/shipping-policy']], ['https://ozfdm.com.au', ['/policies/shipping-policy', '/policies/contact-information', '/collections.json?limit=250']]]) for (const p of paths) {
-  await wait(1200);
-  try { const r = await fetch(host + p, { headers: { 'user-agent': UA } }); const b = await r.text(); console.log('SH', host + p, r.status, r.headers.get('content-type'), b.length, r.headers.get('cf-mitigated') || '', /bigcommerce/i.test(b) ? 'bigcommerce' : /woocommerce/i.test(b) ? 'woo' : /shopify/i.test(b) ? 'shopify' : /__NEXT_DATA__|_next\//.test(b) ? 'next' : /wix/i.test(b) ? 'wix' : /squarespace/i.test(b) ? 'squarespace' : '');
-    if (/robots/.test(p)) { for (const l of b.split('\n').slice(0, 60)) if (l.trim()) console.log('SB', l.trim().slice(0, 160)); continue; }
-    if (/collections\.json/.test(p)) { const j = JSON.parse(b); for (const c of j.collections) if (/fila|pla|petg/i.test(c.handle + c.title)) console.log('SC', c.handle, '|', c.title, '|', c.products_count); continue; }
-    if (/sitemap/.test(p)) { console.log('SM', b.slice(0, 1500).replace(/\s+/g, ' ')); continue; }
-    const l = [...new Set(text(b).split('\n').map((x) => x.trim()).filter((x) => /\$\s?\d|ABN|ship|deliver|post(?:age|al)|address|NSW|WA\b|VIC|phone|@|Pty/i.test(x) && x.length < 420))]; for (const x of l.slice(0, 26)) console.log('SX', x);
-  } catch (e) { console.log('SH', host + p, e.message, e.cause?.code || ''); }
-}
+const get = async (u) => { await wait(900); const r = await fetch(u, { headers: { 'user-agent': UA, accept: '*/*' } }); return { s: r.status, h: r.headers, b: await r.text() }; };
+// 3DMA: WooCommerce's public product list
+try {
+  const base = 'https://3dma.au/wp-json/wc/store/v1/products';
+  const all = []; for (let p = 1; p <= 6; p++) { const r = await get(`${base}?per_page=100&page=${p}`); console.log('WP', p, r.s, r.h.get('content-type'), 'total', r.h.get('x-wp-total'), 'pages', r.h.get('x-wp-totalpages')); if (r.s !== 200) { console.log(r.b.slice(0, 300)); break; } const j = JSON.parse(r.b); all.push(...j); if (j.length < 100) break; }
+  console.log('WK', Object.keys(all[0] || {}).join(','));
+  for (const p of all) console.log('WI', p.id, p.type, '|', p.name, '|', p.prices.price, p.prices.regular_price, p.prices.currency_code, JSON.stringify(p.prices.price_range), '| stock', p.is_in_stock, p.is_purchasable, p.is_on_backorder, '| cats', p.categories.map((c) => c.slug).join(','), '| brands', (p.brands || []).map((c) => c.name).join(','), '| vars', p.variations.length, '| attrs', p.attributes.map((a) => `${a.name}(${a.has_variations}):${a.terms.length}`).join(','), '| w', p.weight, p.formatted_weight);
+  const one = all.find((p) => p.type === 'variable' && /PLA|PETG/.test(p.name)) || all[0]; console.log('WJ', JSON.stringify(one).slice(0, 3800));
+  if (one?.type === 'variable') { const r = await get(`${base}?type=variation&parent=${one.id}&per_page=100`); console.log('WV', r.s, r.h.get('x-wp-total')); try { for (const v of JSON.parse(r.b).slice(0, 12)) console.log('WW', v.id, v.type, v.parent, '|', v.name, '|', v.variation, '|', v.prices.price, v.prices.regular_price, '|', v.is_in_stock, '|', v.sku, '|', v.permalink, '|', v.images?.[0]?.src); } catch { console.log(r.b.slice(0, 400)); } }
+  for (const u of ['https://3dma.au/about/', 'https://3dma.au/contact/', 'https://3dma.au/terms-and-conditions/', 'https://3dma.au/privacy-policy/']) { const r = await get(u); const l = [...new Set(text(r.b).split('\n').map((x) => x.trim()).filter((x) => /ABN|ACN|Pty|phone|\+61|04\d\d|NSW|address|@3dma/i.test(x) && x.length < 400))]; console.log('WA', u, r.s, l.slice(0, 8).join(' // ')); }
+  const t = text((await get('https://3dma.au/')).b).split('\n'); console.log('WD', t.filter((x) => /volume|discount|% off|rolls|bulk/i.test(x) && x.length < 300).slice(0, 14).join(' // '));
+} catch (e) { console.log('WP', e.message, e.cause?.code || ''); }
+// OzFDM's filament collection, TinyFab's whole shop, Creative Monkey's contact page
+for (const u of ['https://ozfdm.com.au/collections/filament/products.json?limit=250&country=AU']) { const r = await get(u); const j = JSON.parse(r.b); console.log('OF', j.products.length); for (const p of j.products) console.log('OP', p.handle, '|', p.title, '|', p.vendor, '|', p.product_type, '|', p.options.map((o) => o.name + ':' + o.values.length).join(','), '|', p.variants.slice(0, 5).map((v) => `${v.title} $${v.price}${v.compare_at_price ? '/' + v.compare_at_price : ''} ${v.grams}g ${v.available ? 'in' : 'out'}`).join(' ; ')); }
+{ const r = await get('https://www.tinyfab3d.com.au/products.json?limit=250&country=AU'); const j = JSON.parse(r.b); for (const p of j.products) { console.log('TP', p.handle, '|', p.title, '|', p.vendor, '|', p.product_type, '|', p.tags.join(','), '|', p.options.map((o) => o.name + ':' + o.values.slice(0, 6).join('/')).join(' & ')); console.log('TB', text(p.body_html).replace(/\n/g, ' / ').slice(0, 900)); } }
+for (const u of ['https://www.creativemonkey.com.au/policies/contact-information', 'https://www.creativemonkey.com.au/pages/contact', 'https://www.creativemonkey.com.au/']) { const r = await get(u); const l = text(r.b).split('\n').map((x) => x.trim()).filter((x) => x && x.length < 260); const i = l.findIndex((x) => /contact information|get in touch|love to hear/i.test(x)); console.log('MC', u, r.s, l.slice(Math.max(0, i), i + 22).join(' // ')); console.log('MF', [...new Set(l.filter((x) => /ABN|ACN|WA\b|Perth|Western Australia|pick ?up|\+61|04\d\d|\(08\)/i.test(x)))].slice(0, 12).join(' // ')); }
+for (const u of ['https://standardprintco.com.au/', 'https://standardprintco.com.au/sitemap.xml', 'https://www.aurarum.com.au/']) { try { const r = await get(u); console.log('XX', u, r.s, r.b.length, text(r.b).replace(/\n/g, ' / ').slice(0, 900)); } catch (e) { console.log('XX', u, e.message, e.cause?.code || ''); } }
