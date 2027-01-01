@@ -14,8 +14,8 @@ async function get(u, extra = {}) {
   return { status: res.status, url: u, hops, body, type: res.headers.get('content-type') || '' };
 }
 const cut = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n) + `…(+${s.length - n})` : s; };
-const ld = (b) => [...b.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
 const sec = (t) => console.log(`\n######## ${t}`);
+const safe = async (name, fn) => { sec(name); try { await fn(); } catch (e) { console.log('ERR', e.stack?.split('\n').slice(0, 3).join(' | '), e.cause?.code || ''); } };
 function flight(body) {
   const txt = [...body.matchAll(/self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g)].map((m) => JSON.parse('"' + m[1] + '"')).join('');
   const rows = {};
@@ -29,60 +29,61 @@ function resolve(rows, v, depth = 0) {
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(rows, x, depth + 1)]));
   return v;
 }
-const safe = async (name, fn) => { sec(name); try { await fn(); } catch (e) { console.log('ERR', e.message, e.cause?.code || ''); } };
-
-await safe('BAMBU sku detail', async () => {
-  const b = await get('https://au.store.bambulab.com/products/pla-basic-filament');
-  const { rows } = flight(b.body);
-  const hit = Object.values(rows).find((r) => r && typeof r === 'object' && !Array.isArray(r) && 'productSkuList' in r);
-  const list = resolve(rows, hit?.productSkuList);
-  console.log('skus', Array.isArray(list) ? list.length : typeof list);
-  if (Array.isArray(list)) { console.log(cut(JSON.stringify(list[0]), 4200)); console.log(cut(JSON.stringify(list[1]), 4200)); }
-  const g = JSON.parse(ld(b.body)[0]);
-  console.log('ld variants', g.hasVariant.length, JSON.stringify(Object.entries(g.hasVariant.reduce((a, v) => { const k = v.name.split(' / ').slice(1).join('/') + ' $' + v.offers.price + ' ' + v.offers.availability.split('/').pop(); a[k] = (a[k] || 0) + 1; return a; }, {}))));
-  const vis = b.body.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const m of [...vis.matchAll(/(.{80})(\$\s?\d+\.\d\d)(.{80})/g)].slice(0, 14)) console.log('TXT', m[1] + '[[' + m[2] + ']]' + m[3]);
+let bambu = [];
+await safe('BAMBU sitemap', async () => {
+  const r = await get('https://au.store.bambulab.com/robots.txt');
+  console.log((r.body.match(/Sitemap:.*/gi) || []).join(' '));
+  const s = await get('https://au.store.bambulab.com/sitemap.xml');
+  console.log(s.status, s.type, s.body.length, cut(s.body, 700));
+  let locs = [...s.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  for (const x of locs.filter((u) => /product/i.test(u) && /\.xml/.test(u)).slice(0, 4)) { const p = await get(x); const l = [...p.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]); console.log(x, p.status, l.length); locs.push(...l); }
+  bambu = [...new Set(locs.filter((u) => /\/products\/[^/]*(pla|petg)/i.test(u)).map((u) => u.split('/products/')[1]))];
+  console.log(bambu.length, bambu.join(' '));
 });
-await safe('BAMBU collection', async () => {
-  const b = await get('https://au.store.bambulab.com/collections/bambu-lab-3d-printer-filament');
-  console.log(b.status, b.url, b.body.length);
-  console.log([...new Set([...b.body.matchAll(/\/products\/([a-z0-9-]+)/g)].map((m) => m[1]))].join(' '));
+await safe('BAMBU each filament', async () => {
+  for (const h of bambu.slice(0, 45)) {
+    const b = await get('https://au.store.bambulab.com/products/' + h);
+    const { rows } = flight(b.body);
+    const hits = Object.values(rows).filter((r) => r && typeof r === 'object' && !Array.isArray(r) && 'productSkuList' in r && r.productSkuList);
+    const p = hits[0] && resolve(rows, hits[0]);
+    const list = Array.isArray(p?.productSkuList) ? p.productSkuList : [];
+    const sum = {};
+    for (const k of list) { const key = (k.productSkuPropertyList || []).filter((x) => !/colou?r/i.test(x.propertyKey)).map((x) => x.propertyKey + '=' + x.propertyValue).join(',') + ` $${k.price} d=${k.discountPrice} out=${k.isSoldOut} tiers=${(k.gradientDiscountSkus || []).map((g) => g.thresholdValue + ':' + g.gradientDiscountPrice).join('/')}`; sum[key] = (sum[key] || 0) + 1; }
+    console.log(`${h} | ${b.status} | name=${p?.name || p?.title} | isFilament=${p?.isFilament} | hits=${hits.length} n=${list.length} | ${cut(JSON.stringify(sum), 900)}`);
+    if (h === 'pla-basic-pack-sale' || h === 'pla-palette') console.log('   KEYS', Object.keys(p || {}).join(','), cut(JSON.stringify(list[0]), 1200));
+  }
 });
-await safe('CREALITY sitemap', async () => {
-  const s = await get('https://store.creality.com/au/sitemap.xml');
-  console.log(s.status, s.type, s.body.length, cut(s.body, 600));
-  const subs = [...s.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  console.log('locs', subs.length);
-  const f = subs.filter((u) => /\/products\//.test(u) && /pla|petg|filament/i.test(u));
-  console.log(f.length, f.join('\n'));
+await safe('CREALITY sitemap products', async () => {
+  const s = await get('https://store.creality.com/au/sitemap_products.xml');
+  const l = [...s.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const f = l.filter((u) => /pla|petg|filament/i.test(u.split('/products/')[1] || ''));
+  console.log(s.status, l.length, f.length, f.map((u) => u.split('/products/')[1]).join(' '));
+  for (const u of f.filter((x) => /pla|petg/i.test(x)).slice(0, 6)) {
+    const c = await get(u); const h = u.split('/products/')[1];
+    const { rows, txt } = flight(c.body);
+    const cand = [];
+    const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 14) return; if (o.handle === h && o.variants?.nodes) cand.push(o); for (const v of Object.values(o)) walk(v, d + 1); };
+    for (const r of Object.values(rows)) walk(r, 0);
+    console.log(h, c.status, 'rows', Object.keys(rows).length, 'cand', cand.length, cand[0] ? cut(JSON.stringify({ t: cand[0].title, v: cand[0].variants.nodes.map((v) => [v.title, v.price, v.compareAtPrice, v.availableForSale, v.sku]) }), 900) : 'flightlen ' + txt.length);
+  }
 });
-await safe('CREALITY materials', async () => {
-  const c = await get('https://store.creality.com/au/collections/materials');
-  console.log(c.status, c.body.length, [...new Set([...c.body.matchAll(/\/au\/products\/([a-z0-9-]+)/g)].map((m) => m[1]))].join('\n'));
+await safe('SUNLU AU detail', async () => {
+  const ck = { cookie: 'localization=AU; cart_currency=AUD' };
+  const s = JSON.parse((await get('https://store.sunlu.com/products.json?limit=250&country=AU', ck)).body);
+  for (const p of s.products) {
+    const au = p.variants.filter((v) => /australia/i.test(v.title) || /australia/i.test(p.title));
+    if (!au.length || /resin|dryer|heater/i.test(p.title)) continue;
+    const avail = au.filter((v) => v.available);
+    const moq = (p.body_html || '').replace(/<[^>]+>/g, ' ').match(/.{0,80}(?:MOQ|minimum order|at least \d+|min\.? order).{0,120}/i);
+    console.log(cut(`${p.handle.slice(0, 60)} | ${p.title.slice(0, 80)} | AU=${au.length} avail=${avail.length} | ${avail.slice(0, 2).map((v) => v.title + ' $' + v.price + ' was ' + v.compare_at_price + ' g=' + v.grams).join(' ; ')} | MOQ: ${moq ? moq[0].trim() : '-'}`, 620));
+  }
 });
-await safe('CREALITY product', async () => {
-  const c = await get('https://store.creality.com/au/products/hyper-series-pla-3d-printing-filament-1kg');
-  console.log(c.status, c.body.length);
-  for (const x of ld(c.body)) console.log('LD:', cut(x, 3000));
-  const { txt, rows } = flight(c.body);
-  console.log('flight', txt.length, Object.keys(rows).length);
-  for (const k of ['"variants"', '"price"', '"compareAtPrice"', '"compare_at_price"', '"availableForSale"', '"inventory', '"currencyCode"']) { const i = txt.indexOf(k); console.log(`-- ${k} n=${txt.split(k).length - 1}`, i < 0 ? '' : cut(txt.slice(Math.max(0, i - 300), i + 1200), 1500)); }
+await safe('PHASER', async () => {
+  const c = await get('https://phaserfpv.com.au/cart.js?country=AU', { cookie: 'localization=AU; cart_currency=AUD' });
+  console.log(c.status, cut(c.body, 250));
+  let n = 0; const vend = {};
+  for (let p = 1; p < 30; p++) { const r = await get(`https://phaserfpv.com.au/products.json?limit=250&page=${p}&country=AU`, { cookie: 'localization=AU; cart_currency=AUD' }); if (r.status !== 200) { console.log('page', p, r.status); break; } const j = JSON.parse(r.body).products; n += j.length; for (const q of j) if (/filament/i.test(q.product_type + q.title + q.tags)) vend[q.vendor + '|' + q.product_type] = (vend[q.vendor + '|' + q.product_type] || 0) + 1; if (j.length < 250) break; }
+  console.log('products', n, JSON.stringify(vend));
+  console.log((await get('https://phaserfpv.com.au/robots.txt')).body.split('\n').slice(0, 25).join('\n'));
 });
-await safe('ESUN AU', async () => {
-  const r = await get('https://au.esun3d.com/robots.txt');
-  console.log(r.status, cut(r.body, 900));
-  const e = await get('https://au.esun3d.com/filaments');
-  console.log(e.status, e.hops.join(' '), e.body.length, (e.body.match(/<title>[^<]*/) || [])[0], (e.body.match(/name="generator"[^>]*/) || [])[0]);
-  for (const x of ld(e.body)) console.log('LD:', cut(x, 1500));
-  const i = e.body.search(/A(?:U)?\$\s?\d+|&#36;\d+/);
-  console.log('first price at', i, cut(e.body.slice(Math.max(0, i - 2200), i + 900), 3100));
-  console.log('price count', (e.body.match(/A(?:U)?\$\s?\d+(\.\d\d)?/g) || []).length, 'pages', [...new Set([...e.body.matchAll(/href="([^"]*(?:page|\/p\/|pg=)[^"]*)"/g)].map((m) => m[1]))].slice(0, 20).join(' '));
-});
-await safe('POLYMAKER regions', async () => {
-  const p = await get('https://shop.polymaker.com/');
-  console.log([...new Set([...p.body.matchAll(/https:\/\/[a-z0-9.-]*polymaker[a-z0-9.-]*/g)].map((m) => m[0]))].join(' '));
-  console.log('australia mentions', (p.body.match(/australia/gi) || []).length, cut((p.body.match(/.{200}australia.{300}/is) || [''])[0], 600));
-  const s = await get('https://shop.polymaker.com/policies/shipping-policy');
-  const t = s.body.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const m of [...t.matchAll(/.{160}(?:ship to|international|countries|contiguous|australia).{200}/gi)].slice(0, 8)) console.log('SHIP', m[0]);
-});
+await safe('ESUN robots', async () => { console.log((await get('https://au.esun3d.com/robots.txt')).body); });
