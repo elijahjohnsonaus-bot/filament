@@ -505,7 +505,7 @@ function detail(r, id) {
   if (g.r) facts.push("This is a refill. It doesn't come with a spool.");
   if (g.e) facts.push(`The store's price list doesn't give the weight, so ${weight(g.kg)} is a guess from the shipping weight. Check it on the product page.`);
   if (g.d && g.d !== 1.75) facts.push(`${g.d} mm filament. It won't fit a 1.75 mm printer.`);
-  if (!market && s?.fx) facts.push(`Priced in US dollars. Converted at US$1 to A$${s.fx.toFixed(2)}.`);
+  if (!market && s?.fx) facts.push(`It charges in US dollars. This is at US$1 to A$${s.fx.toFixed(2)}, and your bank may add a fee.`);
   if (!market && s && !s.ok && s.scannedAt) facts.push(`${s.name} couldn't be read last time, so this price is from ${ago(s.scannedAt)}.`);
 
   const box = h('div', { class: 'detail', id });
