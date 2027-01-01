@@ -108,6 +108,7 @@ export function parseWeight(texts, grams, defaultKg) {
       tc.match(/\b(\d+)\s*(?:x|×)\s*(?:rolls?|spools?)/i) ||
       tc.match(/\bx\s?(\d{1,2})\s*(?:$|\|)/i);
     if (c && +c[1] > 1 && +c[1] <= 100) count = +c[1];
+    else if (/\bCMYK\b.*\b(?:bundle|pack|set)\b/i.test(t)) count = 4; // cyan, magenta, yellow and white
   }
 
   let est = false;
@@ -155,7 +156,7 @@ export const sellsByTheKilo = (brand, base, finish) => KILO_BRANDS.has(brand) &&
 // ---------------------------------------------------------------- material, finish, diameter, brand
 
 export function baseMaterial(text) {
-  if (/\bsupport\s+(?:for|material|filament)\b|\bbreakaway\b/i.test(text)) return 'Support';
+  if (/\b(?:poly)?support\s+(?:for|material|filament)\b|\bbreakaway\b/i.test(text)) return 'Support';
   if (/\bPCTG\b/i.test(text)) return 'PCTG';
   if (/\br?PETG\b/i.test(text)) return 'PETG';
   if (/\bASA\b/i.test(text)) return 'ASA';
@@ -210,7 +211,7 @@ const BRANDS = [
   ['BIQU', /\bbiqu\b/i], ['Filaform', /\bfilaform\b/i], ['X3D', /\bx3d\b/i], ['Siddament', /\bsiddament\b/i], ['DREMC', /\bdremc\b/i], ['Overture', /\boverture\b/i], ['CC3D', /\bcc3d\b/i],
   ['UP Fila', /\bup fila\b|\btiertime\b/i], ['Spidermaker', /\bspidermaker\b/i], ['Phaser3D', /\bphaser ?3d\b/i], ['Inslogic', /\binslogic\b/i], ['Slic3D', /\bslic3d\b/i], ['Toksen', /\btoksen\b/i],
   ['Fashion3D', /\bfashion3d\b/i], ['FilamentHub', /\bfilamenthub\b/i], ['Rising Sun', /\brising sun\b/i], ['LDO', /\bLDO\b/], ['Ambrosia', /\bambrosia\b/i], ['Cookiecad', /\bcookiecad\b/i], ['BASF', /\bbasf\b|\bultrafuse\b/i], ['Taulman', /\btaulman\b/i], ['igus', /\bigus\b/i],
-  ['CNTRL P', /\bcntrl ?p\b/i], ['AMOLEN', /\bamolen\b/i], ['ERYONE', /\beryone\b/i], ['TINMORRY', /\btinmorry\b/i], ['ZIRO', /\bziro\b/i], ['Voxelab', /\bvoxelab\b/i], ['iSANMATE', /\bisanmate\b/i], ['TECBEARS', /\btecbears\b/i], ['HATCHBOX', /\bhatchbox\b/i],
+  ['CNTRL P', /\bcntrl ?p\b/i], ['Kexcelled', /\bkexcelled\b/i], ['AMOLEN', /\bamolen\b/i], ['ERYONE', /\beryone\b/i], ['TINMORRY', /\btinmorry\b/i], ['ZIRO', /\bziro\b/i], ['Voxelab', /\bvoxelab\b/i], ['iSANMATE', /\bisanmate\b/i], ['TECBEARS', /\btecbears\b/i], ['HATCHBOX', /\bhatchbox\b/i],
   ['Sovol', /\bsovol\b/i], ['R3D', /\br3d\b/i], ['GIANTARM', /\bgiantarm\b/i], ['Filament Works', /\bfilament works\b/i], ['Aurarum', /\baurarum\b/i], ['FormFutura', /\bformfutura\b/i], ['Fillamentum', /\bfillamentum\b/i], ['colorFabb', /\bcolorfabb\b/i], ['Tronxy', /\btronxy\b/i],
 ];
 export function brandOf(title, vendor = '', fallback = '') {
@@ -275,7 +276,7 @@ export function cleanTitle(raw) {
     .replace(/\(\s*(?:refill|(?:with )?spool)[^)]*\)|\bwith(?: bambu reusable)? spool\b/gi, ' ')
     .replace(/\bEOL\b|\bRFID\b|\bx\s?\d{1,2}$|\bdeals?\b|\bre-filament\b|\bpackage\b/gi, ' ')
     .replace(/\(\s*\$[\d.]+\s*\/?\s*(?:roll|kg|spool)?\s*\)|\$\s?[\d.]+\s*\/\s*(?:roll|kg|spool)\b/gi, ' ')
-    .replace(/\b(?:smooth printing|free (?:post(?:age)?|shipping)|fast (?:post(?:age)?|shipping|dispatch)|(?:au|aus|aussie|australian|local) (?:stock|seller)|consumables?|for artistic projects(?: au)?|(?:no[- ])?tangle(?:[- ]free)?|neat(?:ly)?(?: w(?:ou|i)nd(?:ing)?)?|spool-free|vacuum(?:[- ](?:sealed|packed))?|(?:high|premium|top|best) quality|best (?:seller|price)|bundle spools?)\b/gi, ' ')
+    .replace(/\b(?:smooth printing|free (?:post(?:age)?|shipping)|fast (?:post(?:age)?|shipping|dispatch)|(?:au|aus|aussie|australian|local) (?:stock|seller)|consumables?|for artistic projects(?: au)?|(?:no[- ])?tangle(?:[- ]free)?|neat(?:ly)?(?: w(?:ou|i)nd(?:ing)?)?|spool-free|vacuum(?:[- ](?:sealed|packed))?|(?:high|premium|top|best) quality|best (?:seller|price)|bundle spools?|bulk pack)\b/gi, ' ')
     .replace(/[（(][^()（）]*(?:,[^()（）]*){2,}[)）]/g, ' ')
     .replace(/\b\d+\s*[-–]\s*\d+\s*kgs?\b/gi, ' ')
     .replace(/\b3D\s+(?=filament)/gi, ' ')
@@ -313,7 +314,7 @@ const LINE_WORD = new RegExp(
     'x\\d+', '\\d+x', '\\d{2}[ad]', 'two', 'three', 'four', 'five', 'six', 'eight', 'ten', 'twelve', 'twin', 'for', 'and', 'the', 'of', 'in', 'by', 'from', 'to', 'most', 'fdm', 'australian', 'made', 'cntrl', 'p', 'meltmiser', 'reprap', 'low', 'warp', 'static',
     'dissipative', 'esd', 'impact', 'modified', 'flame', 'retardant', 'printing', 'printer', 'ordinary', 'neat', 'winding', 'fast', 'bulk', 'large', 'x{1,2}l', 'roll', 'value', 'economy', 'ender', 'cr', 'ld', 'up', 'fila', 'lab', 'strength', 'soleyin', 'ultra', 'works', 'filaments?',
   ].join('|') + ')$', 'i');
-const BRAND_WORD = /^(?:bambu(?:lab)?|creality|sunlu|esun|polymaker|polyterra|polylite|panchroma|polysonic|polymax|polyflex|fiberon|elegoo|jayo|anycubic|flashforge|kingroon|geeetech|qidi|snapmaker|prusa(?:ment)?|ultimaker|makerbot|3dxtech|biqu|filaform|x3d|siddament|dremc|overture|cc3d|tiertime|spidermaker|phaser3d|inslogic|slic3d|toksen|jamg|he|buddy3d|filamenthub|fashion3d|extruded)$/i;
+const BRAND_WORD = /^(?:bambu(?:lab)?|creality|sunlu|esun|polymaker|poly(?:terra|lite|sonic|max|flex|wood|smooth|cast|support|mide|dissolve)|panchroma|fiberon|elegoo|jayo|anycubic|flashforge|kingroon|geeetech|qidi|snapmaker|prusa(?:ment)?|ultimaker|makerbot|3dxtech|biqu|filaform|x3d|siddament|dremc|overture|cc3d|tiertime|spidermaker|phaser3d|inslogic|slic3d|toksen|jamg|he|buddy3d|filamenthub|fashion3d|extruded)$/i;
 const isLineToken = (tok) => {
   const w = tok.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}+]+$/gu, '').replace(/\+$/, '');
   if (!w) return true;
@@ -339,6 +340,7 @@ export function splitLine(cleaned, base) {
   }
   let colour = col.join(' ').replace(/[()\[\]|]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–,/&]+|[\s\-–,/&]+$/g, '').trim();
   let line = keep.filter((x) => !/^[-–|,/&()]+$/.test(x)).join(' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if ((line.match(/\(/g) || []).length !== (line.match(/\)/g) || []).length) line = line.replace(/[()]/g, ''); // half of a pair went with the colour
   if (!colour) {
     const m = cleaned.match(/\b(clear|transparent|translucent|natural|rainbow|galaxy)\b/i);
     colour = m ? m[1] : '';

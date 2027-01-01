@@ -173,6 +173,7 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
 .st div+div{text-align:right;flex:none}
 .st .bad{color:var(--ink);font-weight:600}
 #storesbody>h3{font-size:17px;margin:20px 0 6px}
+@media (max-width:359px){.tools{flex-wrap:wrap}}
 @media (min-width:600px){dialog{margin:auto;border-radius:16px}.name{font-size:18px}}
 @media (min-width:960px){
   .fbtn{display:none}
@@ -488,7 +489,8 @@ function detail(r, id) {
     h('div', null, facts.map((t) => h('p', null, t)))));
   if (sh != null && sums.length > 1) {
     box.append(h('h3', null, 'Posted to 2527'), h('table', { class: 'sums' }, h('thead', null, h('tr', null, h('th', null, 'If you buy'), h('th', null, 'Postage'), h('th', null, 'Per kg, posted'))),
-      h('tbody', null, sums.map((x) => h('tr', { 'aria-current': x.q === r.o.q && S.rolls ? 'true' : null }, h('th', { scope: 'row' }, x.q), h('td', null, postText(x)), h('td', null, x.sh == null ? '' : money(x.pk)))))));
+      h('tbody', null, sums.map((x) => h('tr', { 'aria-current': x.q === r.o.q && S.rolls ? 'true' : null }, h('th', { scope: 'row' }, x.q), h('td', null, postText(x)), h('td', null, x.sh == null ? '' : money(x.pk)))))),
+      h('p', { class: 'small' }, s?.post === 'page' ? `From ${shop}'s delivery page.` : `Looked up at ${shop}'s checkout${s?.post ? ' ' + ago(s.post) : ''}.`));
   }
 
   const rest = g.c.filter((c) => !r.c.includes(c));
@@ -515,7 +517,7 @@ function detail(r, id) {
 // ------------------------------------------------------------------ controls
 
 function press(box, options, current, pick, make) {
-  box.replaceChildren(...options.map(([v, label, extra]) => h('button', { type: 'button', 'aria-pressed': String(current(v)), 'aria-label': make ? label : null, title: make ? label : null, onclick: () => { pick(v); change(); } }, make ? make(extra) : label)));
+  box.replaceChildren(...options.map(([v, label, extra]) => h('button', { type: 'button', 'aria-pressed': String(current(v)), 'aria-label': make ? label : extra, title: make ? label : null, onclick: () => { pick(v); change(); } }, make ? make(extra) : label)));
 }
 function drawControls() {
   const tally = {};
@@ -527,7 +529,7 @@ function drawControls() {
   press($('dots'), FAMILIES, (v) => S.col === v, (v) => { S.col = S.col === v ? '' : v; }, (c) => h('i', { bg: dot(c) }));
   $('dots').scrollLeft = at;
   press($('size'), SIZES, (v) => S.size === v, (v) => { S.size = v; });
-  press($('rolls'), [[0, 'Off'], ...ROLLS.map((n) => [n, n === 1 ? '1 roll' : String(n)])], (v) => S.rolls === v, (v) => { S.rolls = v; });
+  press($('rolls'), [[0, 'Off', 'No postage'], ...ROLLS.map((n) => [n, n === 1 ? '1 roll' : String(n), count(n, 'roll')])], (v) => S.rolls === v, (v) => { S.rolls = v; });
   $('post').hidden = S.view === 'ebay';
   $('sort').value = S.sort;
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
@@ -602,12 +604,20 @@ function drawPills() {
 
 // ------------------------------------------------------------------ store list and eBay note
 
+// "Postage $10 for 1 roll, free for 4", going by the store's cheapest single roll.
+function storePostage(s) {
+  const g = D.groups.filter((x) => x.s === s.key && x.po && x.kg > 0.9 && x.kg < 1.2).sort((a, b) => a.p - b.p)[0];
+  const [one, , four] = g?.po || [];
+  if (one == null) return 'Postage not known';
+  const say = (n) => (n ? money(n) : 'free');
+  return one === four ? (one ? `Postage ${say(one)} for up to 4 rolls` : 'Free postage') : `Postage ${say(one)} for 1 roll${four == null ? '' : `, ${say(four)} for 4`}`;
+}
 function drawStatus() {
   const ok = D.stores.filter((s) => s.ok);
   const latest = D.stores.map((s) => s.scannedAt).filter(Boolean).sort().pop();
   $('status').hidden = S.view === 'ebay';
   $('status').textContent = offline ? `offline, prices from ${ago(latest)}` : ok.length === D.stores.length ? `${D.stores.length} stores checked ${ago(latest)}` : `${ok.length} of ${D.stores.length} stores checked ${ago(latest)}`;
-  const line = (s) => h('div', { class: 'st' }, h('div', null, h('a', { href: safe(s.base), target: '_blank', rel: 'noopener' }, s.name), s.place ? h('div', null, s.place) : null),
+  const line = (s) => h('div', { class: 'st' }, h('div', null, h('a', { href: safe(s.base), target: '_blank', rel: 'noopener' }, s.name), s.place ? h('div', null, s.place) : null, s.count ? h('div', null, storePostage(s)) : null),
     h('div', null, s.ok ? h('div', null, s.count ? count(s.count, 'product') : 'Nothing in stock') : h('div', { class: 'bad' }, "Couldn't be read"), h('div', null, s.scannedAt ? (s.ok ? 'Checked ' : 'Prices from ') + ago(s.scannedAt) : 'Not read yet')));
   $('storesbody').replaceChildren(...KINDS.flatMap(([k, title]) => { const of = D.stores.filter((s) => s.kind === k); return of.length ? [h('h3', null, title), ...of.map(line)] : []; }),
     h('h3', null, 'Not in FilaOz'), h('p', { class: 'small' }, "These sell filament here too, but their websites turn price checkers away, so you'd need to look yourself: Amazon, Core Electronics, Jaycar, Bilby3D, PB Tech, Scorptec, PC Case Gear, Maker Store and eSUN's own store."));
@@ -621,7 +631,7 @@ function searchLinks() {
 function drawEbay() {
   const on = S.view === 'ebay';
   $('ebay').hidden = !on;
-  $('foot').textContent = on ? 'These are eBay listings from sellers in Australia, new items only. Check the listing before you buy.' : "Prices come straight from each store's website, twice a day. Postage is the cheapest way each store's own checkout offers to send that many rolls to 2527. It's checked about once a month.";
+  $('foot').textContent = on ? 'These are eBay listings from sellers in Australia, new items only. Check the listing before you buy.' : "Prices come straight from each store's website, twice a day. Postage is what each store's checkout or delivery page charges to send that many rolls to 2527. It's looked up about once a month, so check the total before you pay.";
   if (!on) return;
   const link = (t) => h('a', { href: searchLinks()[0][1], target: '_blank', rel: 'noopener' }, t);
   $('ebay').replaceChildren(h('h2', null, 'eBay Australia'), E

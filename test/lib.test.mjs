@@ -25,6 +25,10 @@ test('weights', () => {
   assert.equal(kg('PLA Basic Orange', 0, 1), 1);
   assert.equal(kg('PLA Basic Orange', 0), null);
   assert.equal(kg('PLA Matte', 1320), 1);
+  assert.equal(kg('GEEETECH PLA 3D Printer Filament 1.75mm, 1kg Spool,4 Rolls Bundle', 5240), 4);
+  assert.equal(kg('PLA 1,000g'), 1);
+  assert.equal(kg('PLA CMYK Lithophane Bundle 1kg'), 4);
+  assert.equal(kg('PLA CMYK Lithophane 1kg'), 1);
 });
 
 test('materials and finishes', () => {
@@ -32,6 +36,9 @@ test('materials and finishes', () => {
   assert.deepEqual(finishesOf('PC (Polycarbonate)'), []);
   assert.equal(baseMaterial('Breakaway Support for PLA'), 'Support');
   assert.equal(baseMaterial('Fiberon PETG-rCF08'), 'PETG');
+  assert.equal(baseMaterial('Polymaker PolySupport for PLA 750g'), 'Support');
+  assert.equal(baseMaterial('Lab Coat White HTPLA'), 'PLA');
+  assert.equal(baseMaterial('PA12CF'), 'Nylon');
   assert.deepEqual(finishesOf('Panchroma Matte PLA'), ['Matte']);
 });
 
@@ -45,6 +52,8 @@ test('names and colours', () => {
   assert.equal(cleanColour('Grey PETG V2'), 'Grey');
   assert.deepEqual(splitLine('Matte Deep Violet PLA V2', 'PLA'), { line: 'Matte PLA V2', colour: 'Deep Violet' });
   assert.deepEqual(splitLine('Olive Green', 'PLA'), { line: 'PLA', colour: 'Olive Green' });
+  assert.deepEqual(splitLine('Dragon Scale Purple HTPLA', 'PLA'), { line: 'HTPLA', colour: 'Dragon Scale Purple' });
+  assert.deepEqual(splitLine('Up Fila TPU (White Shore 95A)', 'TPU'), { line: 'Up Fila TPU 95A', colour: 'White Shore' });
 });
 
 test('not filament, or not something to buy here', () => {
@@ -89,4 +98,13 @@ test('product lines and colours come apart cleanly, brands are spelled one way',
   assert.deepEqual(one('Snapmaker Matte PLA 3D Printer Filament (Carbon Black)'), ['Snapmaker Matte PLA', 'Carbon Black']);
   assert.deepEqual(one('PLA Filament Fashion3d', ['Color', 'Blue']), ['Fashion3D PLA', 'Blue']);
   assert.deepEqual(one('ANYCUBIC PLA Filament 1.75mm Accuracy + - 0.02mm 1kg Spool', ['Color', 'Red']), ['Anycubic PLA', 'Red']);
+});
+
+test('a "net weight" that is really the gross one is not believed, even when the feed has no weight to compare', () => {
+  const r = normaliseProduct({ ...store, rollKg: 1, defaultKg: 1 }, { title: 'PETG Blue V5', handle: 'h', tags: ['PETG'], options: [], body_html: 'Net weight: 1.35 kg Spool: clear plastic', variants: [v('Default Title', 16.99, { grams: 0 })] });
+  assert.deepEqual([r[0].kg, r[0].e, r[0].pk], [1, 0, 16.99]);
+});
+
+test('a print bed sheet named after a plastic is not filament', () => {
+  assert.equal(one({ title: 'Prusa CORE One PA Nylon Powder-coated Print Sheet', variants: [v('Default Title', 83.99)] }).length, 0);
 });

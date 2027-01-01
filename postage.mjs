@@ -2,7 +2,7 @@
 //
 // Most stores here run on Shopify, which has an endpoint for shopping assistants. Through it we start a checkout
 // with a few rolls and a postcode, read the delivery options and cancel it. Nothing is ever bought, and no name,
-// email, phone number or street is sent. Each store is asked about once a month, two stores per scan at most.
+// email, phone number or street is sent. Each store is asked about once a month, three stores per scan at most.
 // Stores that can't be asked use the postage they publish on their delivery page (`post` in stores.json).
 //
 // Usage: node postage.mjs --only key,key [--dir out]     asks those stores now, on top of what's already known
@@ -127,9 +127,10 @@ export function postageFor(store, points, kg, price) {
   const [least, most] = limits(points, kg, price);
   if (most - least <= CLOSE) return { cost: most };
   if (isFinite(most)) return { cost: most, about: true }; // never make it look cheaper than it may be
-  // Cheaper or heavier than anything asked about. Go by the nearest order that is at least as heavy, if there is one.
+  // Cheaper than any order this heavy that was asked about. Go by the nearest one, or by what smaller orders pay if that's more.
   const over = points.filter((p) => p[0] > kg - 0.011).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
-  return over ? { cost: Math.max(over[2], least), about: true } : null;
+  const smaller = points.filter((p) => p[0] < kg + 0.011 && p[1] < price + 0.011).map((p) => p[2]);
+  return over ? { cost: Math.max(over[2], least, ...smaller), about: true } : null; // heavier than everything: no idea
 }
 
 // Writes the postage for 1, 2, 4 and 10 rolls on a card: po = [dollars or null, ...], pa = which of them are "about".
@@ -163,7 +164,7 @@ export const canAsk = (store) => !store.post && ['shopify', 'ucp', undefined].in
 
 // Which stores to ask in this scan: new ones first, then the ones asked longest ago. A store asked less than a
 // month ago is only asked again if it now sells a size we know nothing about.
-export function dueStores(stores, cardsOf, postage, now = Date.now(), n = 2) {
+export function dueStores(stores, cardsOf, postage, now = Date.now(), n = 3) {
   const days = (s) => (now - Date.parse(postage[s.key]?.tried || postage[s.key]?.at || 0)) / 864e5;
   return stores.filter((s) => canAsk(s) && cardsOf(s).length)
     .filter((s) => days(s) > MONTH || (days(s) > 3 && cardsOf(s).some((g) => !postageFor(s, postage[s.key]?.points, g.kg, g.p))))

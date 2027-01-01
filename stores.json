@@ -13,7 +13,7 @@
   { "key": "filament-australia", "name": "Filament Australia", "type": "filamentaustralia", "kind": "brand", "brand": "Filament Australia", "base": "https://www.filamentaustralia.com.au", "currency": "AUD" },
 
   { "key": "cubictech", "name": "Cubic Technology", "kind": "shop", "place": "Springvale VIC", "base": "https://cubictech.com.au", "currency": "AUD", "collections": ["3d-print-filaments", "esun-filament"] },
-  { "key": "siddament", "name": "Siddament", "type": "ucp", "kind": "shop", "place": "North Parramatta NSW", "base": "https://siddament.com.au", "currency": "AUD", "rollKg": 1, "defaultKg": 1 },
+  { "key": "siddament", "name": "Siddament", "type": "ucp", "kind": "shop", "place": "North Parramatta NSW", "base": "https://siddament.com.au", "currency": "AUD", "rollKg": 1, "defaultKg": 1, "makers": ["Siddament", "ZIRO", "Toksen", "Kexcelled", "Protopasta"] },
   { "key": "3dbro", "name": "3D BRO", "kind": "shop", "place": "Regents Park NSW", "base": "https://3dbro.com.au", "currency": "AUD" },
   { "key": "dremc", "name": "DREMC", "kind": "shop", "place": "Brisbane QLD", "base": "https://store.dremc.com.au", "currency": "AUD" },
   { "key": "phaser3d", "name": "Phaser 3D", "kind": "shop", "place": "Somersby NSW", "base": "https://phaserfpv.com.au", "currency": "AUD", "collections": ["3d-printer-filaments"] },
