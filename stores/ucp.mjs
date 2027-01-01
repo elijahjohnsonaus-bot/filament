@@ -21,7 +21,7 @@ export function asFeed(p, maker = '') {
 async function* pages(store, query) {
   let cursor;
   for (let page = 1; page <= 30; page++) {
-    const j = await callStore(store.base, 'search_catalog', { catalog: { ...(query ? { query } : {}), filters: { available: true }, context: { address_country: 'AU', address_region: 'NSW', currency: store.currency }, pagination: { limit: 250, ...(cursor ? { cursor } : {}) } } });
+    const j = await callStore(store.base, 'search_catalog', { catalog: { query, filters: { available: true }, context: { address_country: 'AU', address_region: 'NSW', currency: store.currency }, pagination: { limit: 250, ...(cursor ? { cursor } : {}) } } });
     yield j.products || [];
     await wait(1500);
     cursor = j.pagination?.cursor;
@@ -29,15 +29,13 @@ async function* pages(store, query) {
   }
 }
 
-// Ask by maker, which also tells who makes what (the catalogue itself doesn't say), and then by plain words. Asked for
-// everything at once, it may only hand out a part.
-const WORDS = ['filament', 'PLA', 'PETG', ''];
-
+// Asked for everything at once, the catalogue may only hand out a part. So ask by maker, which also tells who makes
+// what (the catalogue itself doesn't say), and then for anything that mentions filament.
 export async function scanUcp(store, { log }) {
   const products = new Map();
   for (const maker of store.makers || []) for await (const batch of pages(store, `vendor:${maker}`)) for (const p of batch) if (!products.has(p.id)) products.set(p.id, asFeed(p, maker));
   const known = products.size;
-  for (const word of WORDS) for await (const batch of pages(store, word)) for (const p of batch) if (!products.has(p.id)) products.set(p.id, asFeed(p));
+  for await (const batch of pages(store, 'filament')) for (const p of batch) if (!products.has(p.id)) products.set(p.id, asFeed(p));
   log(`${store.key}: ${products.size} products, ${known} with a known maker`);
   const wrong = [...products.values()].flatMap((p) => p.variants).find((v) => v.currency && v.currency !== store.currency);
   if (wrong) throw new Error(`catalogue is priced in ${wrong.currency}`);

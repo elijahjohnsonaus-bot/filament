@@ -158,12 +158,12 @@ test('reads a whole catalogue page by page and finds out who makes what', async 
     const { catalog } = JSON.parse(init.body).params.arguments;
     asked.push([catalog.query, catalog.pagination.cursor]);
     const pick = catalog.query === 'vendor:Siddament' ? [all[0]] : catalog.query === 'vendor:ZIRO' ? [all[1]] : catalog.pagination.cursor ? [all[2]] : all.slice(0, 2);
-    return Response.json({ result: { structuredContent: { products: pick, pagination: catalog.query || catalog.pagination.cursor ? { has_next_page: false } : { has_next_page: true, cursor: 'c2' } } } });
+    return Response.json({ result: { structuredContent: { products: pick, pagination: catalog.query !== 'filament' || catalog.pagination.cursor ? { has_next_page: false } : { has_next_page: true, cursor: 'c2' } } } });
   };
   try {
     const { rows } = await scanUcp({ key: 'siddament', base: 'https://s', currency: 'AUD', rollKg: 1, defaultKg: 1, makers: ['Siddament', 'ZIRO'] }, { log: quiet });
     assert.deepEqual(rows.map((r) => [r.t, r.b, r.c, r.p]), [['Siddament Matte PLA V2', 'Siddament', 'Red', 19.99], ['ZIRO Matte Gradient PLA', 'ZIRO', 'Camouflage', 19.99], ['PETG V5', '', 'Blue', 19.99]]);
-    assert.deepEqual(asked.at(-1), [undefined, 'c2']);
+    assert.deepEqual(asked, [['vendor:Siddament', undefined], ['vendor:ZIRO', undefined], ['filament', undefined], ['filament', 'c2']]);
   } finally { globalThis.fetch = realFetch; }
 });
 
