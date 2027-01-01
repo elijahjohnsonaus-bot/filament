@@ -11,6 +11,9 @@ on:
         description: Also read the stores that are only read once a day
         type: boolean
         default: false
+      only:
+        description: Only these stores (their keys from stores.json, with commas). The rest stay as they are
+        default: ''
   push:
     branches: [main]
     paths: ['*.mjs', 'stores/**', 'stores.json', 'market.json', '.github/workflows/scan.yml']
@@ -40,7 +43,9 @@ jobs:
           if git fetch -q --depth=1 origin data; then
             for f in prices.json state.json postage.json; do git show "FETCH_HEAD:$f" > "out/$f" || rm -f "out/$f"; done
           fi
-      - run: node scan.mjs --dir out ${{ inputs.force && '--force' || '' }}
+      - run: node scan.mjs --dir out --only "$ONLY" ${{ inputs.force && '--force' || '' }}
+        env:
+          ONLY: ${{ inputs.only }}
       - name: Publish
         run: |
           cd out

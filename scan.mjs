@@ -1,5 +1,5 @@
 // Scans every store in stores.json and writes prices.json for the app.
-// Usage: node scan.mjs [--dir out] [--only key,key] [--force] [--no-postage]
+// Usage: node scan.mjs [--dir out] [--only key,key] [--force] [--no-postage]      --only leaves the other stores as they were
 // The folder holds prices.json (for the app), postage.json (what stores charge to post to 2527) and state.json
 // (what the scanner remembers between runs).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -31,11 +31,12 @@ const dir = opt('--dir', 'out');
 const only = opt('--only', '').split(',').filter(Boolean);
 const force = args.includes('--force');
 
-const stores = JSON.parse(await readFile(new URL('./stores.json', import.meta.url), 'utf8')).filter((s) => !only.length || only.includes(s.key));
 const readOr = async (name, fallback) => { try { return JSON.parse(await readFile(`${dir}/${name}`, 'utf8')); } catch { return fallback; } };
 await mkdir(dir, { recursive: true });
 const old = await readOr('prices.json', {});
 const prev = old.schema === 2 ? { stores: old.stores || [], groups: old.groups || [] } : { stores: [], groups: [] };
+const skipped = (s) => only.length && !only.includes(s.key);
+const stores = JSON.parse(await readFile(new URL('./stores.json', import.meta.url), 'utf8')).filter((s) => !skipped(s) || prev.stores.some((p) => p.key === s.key));
 const state = await readOr('state.json', {});
 const postage = await readOr('postage.json', {});
 const now = new Date().toISOString();
@@ -51,6 +52,7 @@ async function scanStore(store) {
   const oldGroups = prev.groups.filter((g) => g.s === store.key);
   const age = was?.scannedAt ? (Date.now() - Date.parse(was.scannedAt)) / 36e5 : Infinity;
   const started = Date.now();
+  if (skipped(store)) return { meta: { ...was, ...info }, groups: oldGroups, lines: ['  left as it was'] };
   try {
     if (!force && store.everyHours && was?.ok && age < store.everyHours) {
       lines.push(`  read ${age.toFixed(1)} h ago, next read after ${store.everyHours} h`);

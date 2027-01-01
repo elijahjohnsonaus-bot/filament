@@ -42,6 +42,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 - **Add a store on Shopify:** add one line to `stores.json` with its `key`, `name`, `kind` (`brand`, `shop` or `overseas`), `base` address and `currency`. Add `collections` to read only its filament. Push, and the scan runs.
 - **Add a store on WooCommerce:** the same, with `"type": "woo"`. Its postage can't be asked, so copy its delivery rule into `post` if it publishes one.
 - **Options for odd stores:** `rollKg` says every roll weighs that much when the price list doesn't say, `dashColour` is for shops that name products "line - colour", `packs` gives the weight in kg of a box whose size only its description mentions.
+- **Scan one store again:** Actions > scan > Run workflow, with its key under "Only these stores".
 - **Try a scan at home:** `node scan.mjs --only siddament,sunlu` (Node 22 or newer, nothing to install). Results land in `out/`.
 - **Who's asking:** requests say `FilaOz` and link here. `filaoz-agent.json` is the profile Shopify's endpoint asks every assistant for.
 - **Tests:** `node --test`
