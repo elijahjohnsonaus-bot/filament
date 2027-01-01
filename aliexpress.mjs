@@ -6,7 +6,8 @@
 import { createHmac } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { ebayTitle, toCards, upload } from './ebay.mjs';
+import { ebayTitle, toCards } from './ebay.mjs';
+import { ask } from './home.mjs';
 import { normaliseProduct, round2, titleLooksFilament, wait } from './lib.mjs';
 
 const API = 'https://api-sg.aliexpress.com/sync';
@@ -123,7 +124,7 @@ export async function collect(api, log = console.log, pause = 250) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { ALIEXPRESS_APP_KEY: key, ALIEXPRESS_APP_SECRET: secret } = process.env;
   if (process.argv.includes('--test-upload')) {
-    console.log('worker says: ' + (await upload('aliexpress', { test: true })));
+    console.log('worker says: ' + (await ask('/aliexpress.json', { test: true })));
   } else if (!key || !secret) {
     console.log('::notice::AliExpress is not switched on yet: add ALIEXPRESS_APP_KEY and ALIEXPRESS_APP_SECRET under Settings > Secrets and variables > Actions.');
   } else {
@@ -131,6 +132,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!cards.length) throw new Error('AliExpress returned no usable PLA or PETG listings');
     const body = { schema: 2, checkedAt: new Date().toISOString(), groups: cards };
     if (process.argv.includes('--out')) await writeFile(process.argv[process.argv.indexOf('--out') + 1], JSON.stringify(body));
-    else console.log('worker says: ' + (await upload('aliexpress', body)));
+    else console.log('worker says: ' + (await ask('/aliexpress.json', body)));
   }
 }

@@ -11,7 +11,8 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 3. **Deals** (`deals.mjs`, part of every scan). Reads OzBargain's filament feed, one small request a scan. Amazon doesn't let price checkers in, and eBay only does through its own API, so this is how good prices there get noticed. The price per kg is worked out from the post's title, or left out when the title doesn't settle it. Each deal links back to its post.
 4. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
 5. **AliExpress** (`aliexpress.mjs`, twice a day on GitHub). Uses AliExpress's own API, with GST and postage to Australia. It opens every filament listing that sells and rates well, prices each option on its own, and drops anything over $40 per kg. Results go straight to the app, which grows an AliExpress tab once there are any. It does nothing until its two keys are added (below).
-6. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
+6. **Price alerts** (`alerts.mjs`, after every one of the above). Goes through the alerts people set in the app and sends them a notification. More below.
+7. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
 
 ## How postage works
 
@@ -22,6 +23,19 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 - Filament that ships from overseas is only shown if some order size comes to $40 per kg or less, posted (`OVERSEAS_MOST` in `scan.mjs`).
 - JB Hi-Fi, Filament Australia and 3D Printer Gear's multi-roll packs only show postage at the checkout, so the app lists them last and says it isn't known.
 - A new store starts out as "postage isn't known" and fills in over the next few scans.
+
+## How price alerts work
+
+- The bell in the app sets one for whatever is on the screen: PETG in black, one brand, one product. So does "Tell me if it gets cheaper" in a product's details. Without a price it waits for something to come in stock. There's one for new OzBargain deals too.
+- Nothing else is needed: the Worker sends the notifications itself (`push.js`), through the push service built into the phone. On an iPhone that only works for an app on the Home Screen.
+- After every scan `alerts.mjs` finds the matching products with the app's own code, the part of `public/index.html` between the `<match>` markers, so an alert always agrees with what the app shows.
+- It tells you once. It only speaks up again when the price drops another 3%, or when it had been gone for two days. Nothing is sent between 10pm and 7am.
+- Alerts are kept in the Worker's KV storage, never in this repo, and the logs only say how many there are. Deleting the last one on a phone removes everything about that phone.
+- The key that signs the messages is a secret in the Worker (`VAPID`). If it's ever replaced, put its public half in `PUSH_KEY` in `public/index.html`. Phones pick up the new one the next time they open the app.
+
+## What things used to cost
+
+Every scan writes down the prices that changed, in `history/` on the `data` branch (`history.mjs`). The app shows them in a product's details once there are a few days of them. The first scans were on 19 December 2026. eBay and AliExpress listings aren't remembered, their rules don't allow it.
 
 ## How the prices stay right
 
@@ -56,7 +70,7 @@ Claude Duet can walk you through this: `duet/EBAY-SETUP.md`. In short:
 - **Try a scan at home:** `node scan.mjs --only siddament,sunlu` (Node 22 or newer, nothing to install). Results land in `out/`.
 - **Who's asking:** requests say `FilaOz` and link here. `filaoz-agent.json` is the profile Shopify's endpoint asks every assistant for.
 - **Tests:** `node --test`
-- **Changing `worker.js`** needs the Worker uploaded to Cloudflare again. Everything else only needs a push.
+- **Changing `worker.js` or `push.js`** needs the Worker uploaded to Cloudflare again. Everything else only needs a push.
 
 `market.json` is a by-hand backup for eBay rows, described in `duet/BRIEF.md`. Rows drop off after three days.
 

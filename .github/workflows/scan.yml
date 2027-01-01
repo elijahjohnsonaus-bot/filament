@@ -40,9 +40,7 @@ jobs:
       - name: Last results
         run: |
           mkdir -p out
-          if git fetch -q --depth=1 origin data; then
-            for f in prices.json state.json postage.json; do git show "FETCH_HEAD:$f" > "out/$f" || rm -f "out/$f"; done
-          fi
+          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
       - run: node scan.mjs --dir out --only "$ONLY" ${{ inputs.force && '--force' || '' }}
         env:
           ONLY: ${{ inputs.only }}
@@ -52,7 +50,7 @@ jobs:
           git init -q -b data
           git config user.name filaoz-bot
           git config user.email filaoz-bot@users.noreply.github.com
-          git add prices.json state.json postage.json
+          git add prices.json state.json postage.json history
           git commit -qm "Prices $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" data
         env:
@@ -60,6 +58,6 @@ jobs:
       # GitHub switches schedules off after 60 days without changes to the code. Switching them on again resets that.
       - name: Keep the schedules on
         if: github.event_name != 'push'
-        run: for w in scan ebay aliexpress check; do gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$w.yml/enable"; done
+        run: for w in scan ebay aliexpress alerts check; do gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$w.yml/enable"; done
         env:
           GH_TOKEN: ${{ github.token }}
