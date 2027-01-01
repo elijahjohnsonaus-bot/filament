@@ -75,6 +75,73 @@
     "ship": null
   },
   {
+    "key": "bambu-au",
+    "name": "Bambu Lab AU",
+    "base": "https://au.store.bambulab.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "creality-au",
+    "name": "Creality AU",
+    "base": "https://store.creality.com/au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "anycubic-au",
+    "name": "Anycubic AU",
+    "base": "https://www.anycubic.au",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "sunlu",
+    "name": "SUNLU",
+    "base": "https://store.sunlu.com",
+    "currency": "AUD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "jayo",
+    "name": "JAYO",
+    "base": "https://store.jayo3d.com",
+    "currency": "USD",
+    "country": "AU",
+    "ship": {
+      "fee": 14.99,
+      "freeOver": 50
+    }
+  },
+  {
+    "key": "kingroon",
+    "name": "Kingroon",
+    "base": "https://kingroon.com",
+    "currency": "USD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "esun",
+    "name": "eSUN",
+    "base": "https://www.esun3dstore.com",
+    "currency": "USD",
+    "country": "AU",
+    "ship": null
+  },
+  {
+    "key": "polymaker",
+    "name": "Polymaker",
+    "base": "https://us.polymaker.com",
+    "currency": "USD",
+    "country": "AU",
+    "ship": null
+  },
+  {
     "key": "ebay-au",
     "name": "eBay AU",
     "type": "ebay",
