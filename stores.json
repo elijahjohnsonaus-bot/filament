@@ -28,5 +28,9 @@
   { "key": "imaginables", "name": "Imaginables", "kind": "shop", "place": "Melbourne VIC", "base": "https://imaginables.com.au", "currency": "AUD", "collections": ["filaments"] },
   { "key": "extruded", "name": "Extruded", "kind": "shop", "place": "Rowville VIC", "brand": "Extruded", "base": "https://extruded.com.au", "currency": "AUD" },
 
+  { "key": "3dma", "name": "3D Makers Australia", "type": "woo", "kind": "shop", "place": "Sydney NSW", "brand": "3DMA", "base": "https://3dma.au", "currency": "AUD", "rollKg": 1, "post": {"flat": 9.95, "free": 149, "about": true, "page": "/shipping-returns/", "says": "$9.95 standard shipping, or free on orders of $149 or more"} },
+  { "key": "tinyfab", "name": "TinyFab 3D", "kind": "shop", "place": "Canberra ACT", "brand": "TinyFab", "base": "https://www.tinyfab3d.com.au", "currency": "AUD", "rollKg": 1 },
+  { "key": "ozfdm", "name": "OzFDM", "kind": "shop", "place": "Melbourne VIC and Perth WA", "brand": "OzFDM", "base": "https://ozfdm.com.au", "currency": "AUD", "collections": ["filament"] },
+  { "key": "creativemonkey", "name": "Creative Monkey", "kind": "shop", "place": "Perth WA", "brand": "Creative Monkey", "base": "https://www.creativemonkey.com.au", "currency": "AUD", "collections": ["all-filaments"], "rollKg": 1, "dashColour": true, "packs": {"essential-petg-box": 12} },
   { "key": "sainsmart", "name": "SainSmart", "kind": "overseas", "place": "Ships from overseas", "brand": "SainSmart", "base": "https://www.sainsmart.com", "currency": "AUD" }
 ]
