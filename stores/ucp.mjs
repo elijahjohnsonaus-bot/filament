@@ -21,7 +21,7 @@ export function asFeed(p, maker = '') {
 async function* pages(store, query) {
   let cursor;
   for (let page = 1; page <= 30; page++) {
-    const j = await callStore(store.base, 'search_catalog', { catalog: { ...(query ? { query } : {}), filters: { available: true }, context: { address_country: 'AU', address_region: 'NSW', currency: store.currency }, pagination: { limit: 250, ...(cursor ? { cursor } : {}) } } });
+    const j = await callStore(store.base, 'search_catalog', { catalog: { query, filters: { available: true }, context: { address_country: 'AU', address_region: 'NSW', currency: store.currency }, pagination: { limit: 250, ...(cursor ? { cursor } : {}) } } });
     yield j.products || [];
     await wait(1500);
     cursor = j.pagination?.cursor;
@@ -29,13 +29,14 @@ async function* pages(store, query) {
   }
 }
 
+// Asked for everything at once, the catalogue may only hand out a part. So ask by maker, which also tells who makes
+// what (the catalogue itself doesn't say), and then for anything that mentions filament.
 export async function scanUcp(store, { log }) {
-  // The catalogue doesn't say who makes a product, but it can be searched by maker.
-  const maker = new Map();
-  for (const m of store.makers || []) for await (const batch of pages(store, `vendor:${m}`)) for (const p of batch) if (!maker.has(p.id)) maker.set(p.id, m);
   const products = new Map();
-  for await (const batch of pages(store)) for (const p of batch) products.set(p.id, asFeed(p, maker.get(p.id)));
-  log(`${store.key}: ${products.size} products, ${[...products.keys()].filter((id) => maker.has(id)).length} with a known maker`);
+  for (const maker of store.makers || []) for await (const batch of pages(store, `vendor:${maker}`)) for (const p of batch) if (!products.has(p.id)) products.set(p.id, asFeed(p, maker));
+  const known = products.size;
+  for await (const batch of pages(store, 'filament')) for (const p of batch) if (!products.has(p.id)) products.set(p.id, asFeed(p));
+  log(`${store.key}: ${products.size} products, ${known} with a known maker`);
   const wrong = [...products.values()].flatMap((p) => p.variants).find((v) => v.currency && v.currency !== store.currency);
   if (wrong) throw new Error(`catalogue is priced in ${wrong.currency}`);
   return { rows: [...products.values()].flatMap((p) => normaliseProduct(store, p)) };

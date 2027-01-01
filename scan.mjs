@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { getJson } from './lib.mjs';
 import { groupRows } from './group.mjs';
 import { SlowDown } from './assistant.mjs';
+import { readDeals } from './deals.mjs';
 import { manualEbay } from './market.mjs';
 import { addPostage, dueStores, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
@@ -17,8 +18,9 @@ import { scanNeto } from './stores/neto.mjs';
 import { scanJbHifi } from './stores/jbhifi.mjs';
 import { scanFilamentAustralia } from './stores/filamentaustralia.mjs';
 import { scanUcp } from './stores/ucp.mjs';
+import { scanWoo } from './stores/woo.mjs';
 
-const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia };
+const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia, woo: scanWoo };
 const OWN_PAGES = new Set(['bambu', 'creality']); // these are read from the product pages themselves
 const KEEP_DAYS = 7; // how long a store's old prices stay up when it can't be read
 const AT_ONCE = 7;
@@ -58,9 +60,9 @@ async function scanStore(store) {
     const groups = groupRows(rows, { [store.key]: store.base });
     const live = groups.length;
     if (!rows.length) throw new Error('no filament found, the store may have changed its site');
-    // A feed that suddenly loses most of its stock is more likely broken than sold out. Believe it after three days.
+    // A price list that suddenly loses half its stock is more likely broken than sold out. Believe it after three days.
     const before = oldGroups.length;
-    if (before >= 12 && live < before * 0.25 && age < 72) throw new Error(`only ${live} products in stock, down from ${before}`);
+    if (before >= 12 && live < before * 0.5 && age < 72) throw new Error(`only ${live} products in stock, down from ${before}`);
     if (!OWN_PAGES.has(store.type) && live) {
       const c = await selfCheck(store, groups, { fx });
       for (const x of c.seen) log(`page check: ${x.verdict}, read ${x.price}, page says ${x.saw.join(' or ') || 'nothing'} | ${x.about}`);
@@ -103,8 +105,10 @@ let ebay = null;
 const marketPath = new URL('./market.json', import.meta.url);
 if (existsSync(marketPath)) { try { ebay = manualEbay(JSON.parse(await readFile(marketPath, 'utf8'))); console.log(`eBay rows checked by hand: ${ebay.groups.length} kept, skipped ${JSON.stringify(ebay.rejected)}`); } catch (e) { console.error('market.json ignored: ' + e.message); } }
 
+const deals = await readDeals(old.deals);
+
 const meta = results.map((r, i) => ({ ...r.meta, post: stores[i].post ? 'page' : postage[r.meta.key]?.at })); // where the postage comes from: its delivery page, or its checkout on this date
-await writeFile(`${dir}/prices.json`, JSON.stringify({ schema: 2, generatedAt: now, stores: meta, groups, ebayManual: ebay?.groups.length ? { checkedAt: ebay.checkedAt, groups: ebay.groups } : undefined }));
+await writeFile(`${dir}/prices.json`, JSON.stringify({ schema: 2, generatedAt: now, stores: meta, groups, deals, ebayManual: ebay?.groups.length ? { checkedAt: ebay.checkedAt, groups: ebay.groups } : undefined }));
 await writeFile(`${dir}/state.json`, JSON.stringify(state));
 await writeFile(`${dir}/postage.json`, JSON.stringify(postage));
 const bad = meta.filter((m) => !m.ok);
