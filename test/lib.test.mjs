@@ -77,6 +77,11 @@ test('keeps only the Australian warehouse of a multi-country product', () => {
   assert.equal(r[0].t, 'SUNLU PLA');
 });
 
+test('a listing that covers several materials, with the material in the colour name', () => {
+  const rows = normaliseProduct({ key: 'x', base: 'https://x', brand: 'JAYO' }, { title: 'JAYO PLA/PETG/SILK 3D Printer Filament 1KG', handle: 'a', options: [{ name: 'Color' }], variants: ['PLA Black', 'PETG White', 'Silk PLA Gold', 'Red'].map((v, i) => ({ id: i, title: v, option1: v, price: '20', available: true })) });
+  assert.deepEqual(rows.slice(0, 3).map((r) => [r.t, r.m, r.c, r.f]), [['JAYO PLA', 'PLA', 'Black', []], ['JAYO PETG', 'PETG', 'White', []], ['JAYO Silk PLA', 'PLA', 'Gold', ['Silk']]]);
+});
+
 test('a listing that covers several materials is named after the option', () => {
   const r = one({ title: '[Australia Only] SUNLU Basic Filament Collection - PLA, PLA+, PETG & PLA Matte', options: [{ name: 'Material' }, { name: 'Color' }], variants: [v('PETG / Black', 17, { option1: 'PETG', option2: 'Black' })] });
   assert.equal(r[0].t, 'SUNLU PETG');

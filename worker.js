@@ -2,13 +2,14 @@
 //  /                       the app, straight from public/ on main, so a push to main is live in a couple of minutes
 //  /prices.json            shop prices, from the data branch
 //  /ebay.json              eBay prices. GET for the app; POST only from this repo's own GitHub job. Kept in KV, never in the repo
+//  /aliexpress.json        AliExpress prices, the same way
 //  /ebay/account-deletion  the endpoint eBay makes every developer have (we keep no eBay user data, so it only acknowledges)
 const REPO = 'elijahjohnsonaus-bot/filament';
 const TYPES = { html: 'text/html;charset=utf-8', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', json: 'application/json', woff2: 'font/woff2', txt: 'text/plain;charset=utf-8' };
 const SAFE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' };
 // Not a secret: eBay only uses it to check that the person filling in its form runs this address.
 const EBAY_VERIFY = 'filaoz_ebay_account_deletion_check_0001';
-const EBAY_TTL = 18 * 3600; // eBay wants stale listings gone, so they expire by themselves
+const TTL = { ebay: 18 * 3600, aliexpress: 36 * 3600 }; // old listings expire by themselves. eBay insists on it
 
 const sources = (branch, path) => [
   `https://raw.githubusercontent.com/${REPO}/${branch}/${path}`,
@@ -40,14 +41,14 @@ const part = (s) => JSON.parse(new TextDecoder().decode(bytes(s)));
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 // A GitHub Actions job can prove which repo and branch it runs for with a signed, short-lived token.
-async function fromOurJob(req, now = Date.now() / 1000) {
+async function fromOurJob(req, name, now = Date.now() / 1000) {
   try {
     const [h, p, s] = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').split('.');
     const head = part(h);
     const claims = part(p);
     if (head.alg !== 'RS256' || claims.iss !== 'https://token.actions.githubusercontent.com' || claims.aud !== 'filaoz') return false;
     if (claims.repository !== REPO || claims.ref !== 'refs/heads/main' || !(claims.exp > now) || claims.nbf > now + 60) return false;
-    if (claims.workflow_ref !== `${REPO}/.github/workflows/ebay.yml@refs/heads/main`) return false;
+    if (claims.workflow_ref !== `${REPO}/.github/workflows/${name}.yml@refs/heads/main`) return false;
     const { keys } = await (await fetch('https://token.actions.githubusercontent.com/.well-known/jwks', { cf: { cacheTtl: 3600, cacheEverything: true } })).json();
     const jwk = keys.find((k) => k.kid === head.kid);
     if (!jwk) return false;
@@ -56,20 +57,20 @@ async function fromOurJob(req, now = Date.now() / 1000) {
   } catch { return false; }
 }
 
-async function ebay(req, env) {
+async function market(req, env, name) {
   if (req.method === 'GET') {
-    const body = await env.DATA.get('ebay');
+    const body = await env.DATA.get(name);
     return new Response(body || '{"schema":2,"groups":[]}', { headers: { ...SAFE, 'content-type': TYPES.json, 'cache-control': 'public, max-age=120' } });
   }
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-  if (!(await fromOurJob(req))) return new Response('Not allowed', { status: 403 });
+  if (!(await fromOurJob(req, name))) return new Response('Not allowed', { status: 403 });
   const text = await req.text();
   if (text.length > 4e6) return new Response('Too big', { status: 413 });
   let j;
   try { j = JSON.parse(text); } catch { return new Response('Not JSON', { status: 400 }); }
   if (j.test === true) return new Response('test ok, nothing saved');
   if (j.schema !== 2 || !Array.isArray(j.groups) || !j.groups.length) return new Response('Unexpected shape', { status: 400 });
-  await env.DATA.put('ebay', text, { expirationTtl: EBAY_TTL });
+  await env.DATA.put(name, text, { expirationTtl: TTL[name] });
   return new Response(`saved ${j.groups.length} cards`);
 }
 
@@ -84,7 +85,8 @@ async function accountDeletion(req, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.pathname === '/ebay.json') return ebay(req, env);
+    const name = url.pathname.match(/^\/(ebay|aliexpress)\.json$/)?.[1];
+    if (name) return market(req, env, name);
     if (url.pathname === '/ebay/account-deletion') return accountDeletion(req, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
 

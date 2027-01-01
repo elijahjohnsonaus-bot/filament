@@ -1,0 +1,33 @@
+# Reads AliExpress through its own API and hands the prices to the app. Does nothing until the two keys are added.
+name: aliexpress
+on:
+  schedule:
+    - cron: '23 4,16 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Only test that the app accepts an upload
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: aliexpress
+  cancel-in-progress: false
+
+jobs:
+  aliexpress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node aliexpress.mjs ${{ inputs.test && '--test-upload' || '' }}
+        env:
+          ALIEXPRESS_APP_KEY: ${{ secrets.ALIEXPRESS_APP_KEY }}
+          ALIEXPRESS_APP_SECRET: ${{ secrets.ALIEXPRESS_APP_SECRET }}

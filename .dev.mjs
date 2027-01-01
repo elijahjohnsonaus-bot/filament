@@ -1,32 +1,22 @@
-import { UA, getJson, shopHeaders } from './lib.mjs';
-import { callStore } from './assistant.mjs';
+import { execSync } from 'node:child_process';
+import { copyFileSync, readFileSync } from 'node:fs';
+import { UA } from './lib.mjs';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const err = (e) => e.cause?.code || e.message.slice(0, 90);
-const HOME = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', address_locality: 'Albion Park' };
-const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', currency: 'AUD', intent: 'Comparing the delivered price of filament between stores before choosing one' };
-const isFil = (p) => /\b(?:PLA|PETG)\b/i.test(p.title) && !/printer(?!\s+filament)|nozzle|dryer|hotend|extruder|plate|sensor|holder|resin/i.test(p.title);
+const run = (c) => { try { console.log(execSync(c, { encoding: 'utf8', maxBuffer: 1e8 })); } catch (e) { console.log('EXIT', e.status, e.stdout, e.stderr); } };
+const load = (f) => JSON.parse(readFileSync(f, 'utf8'));
+copyFileSync('out/prices.json', '/tmp/before.json');
+run('node scan.mjs --dir out --no-postage');
+// Same product link, different name, material or weight than the live app has now?
+const before = load('/tmp/before.json'); const after = load('out/prices.json');
+const byLink = (d) => { const m = new Map(); for (const g of d.groups) for (const c of g.c) m.set(g.s + c[1], [g.t, g.m, g.kg, c[0], (g.f || []).join('+')].join(' | ')); return m; };
+const a = byLink(before); const b = byLink(after); let same = 0; const diff = [];
+for (const [k, v] of b) { if (!a.has(k)) continue; if (a.get(k) === v) same++; else diff.push(`DF ${k}\n   was ${a.get(k)}\n   now ${v}`); }
+console.log('DD same', same, 'different', diff.length); console.log(diff.slice(0, 60).join('\n'));
+for (let i = 0; i < 4; i++) { run('node postage.mjs --dir out --only sovol,inslogic'); await wait(20000); }
+run('node scan.mjs --dir out --no-postage --only sovol,inslogic');
+for (const g of load('out/prices.json').groups.filter((x) => ['sovol', 'inslogic'].includes(x.s))) console.log('GG', [g.s, g.t, g.o || '', g.m, g.kg, g.p, g.cp || '', g.pk, 'post', JSON.stringify(g.po), JSON.stringify(g.pa || ''), g.c.length + ' colours', g.c.slice(0, 4).map((c) => c[0]).join(', '), g.c[0][1]].join(' | '));
+console.log('SEED ' + JSON.stringify(Object.fromEntries(Object.entries(load('out/postage.json')).filter(([k]) => ['sovol', 'inslogic'].includes(k)))));
 const text = (h) => h.replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<(?:br|\/p|\/li|\/h\d|\/tr|\/div)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n');
-const page = async (u) => { const r = await fetch(u, { headers: { 'user-agent': UA, 'accept-language': 'en-AU', cookie: 'localization=AU; cart_currency=AUD' }, signal: AbortSignal.timeout(20000) }); return { s: r.status, u: r.url, b: await r.text() }; };
-const quote = async (base, one, q) => { let c = await callStore(base, 'create_checkout', { checkout: { currency: 'AUD', line_items: [{ quantity: q, item: { id: `gid://shopify/ProductVariant/${one.id}` } }], context: CONTEXT, fulfillment: { methods: [{ type: 'shipping', destinations: [HOME] }] } } }); const id = c?.id; const opts = (x) => (x?.fulfillment?.methods || []).flatMap((m) => m.groups || []).flatMap((g) => g.options || []).map((o) => `${o.title} ${((o.totals || []).find((t) => t.type === 'total')?.amount ?? NaN) / 100} ${o.description || ''} ${JSON.stringify(o.delivery_estimate || o.earliest_fulfillment_time || '')}`); for (let i = 0; i < 3 && !opts(c).length && id; i++) { await wait(3500); c = await callStore(base, 'get_checkout', { id }); } console.log('AC', base.slice(8), q + ' x', one.t.slice(0, 60), '|', one.v.slice(0, 40), '| listed', one.p, '| checkout', c?.currency, (c?.totals || []).map((t) => `${t.type} ${t.amount / 100}`).join(', '), '| post:', opts(c).join(' ; ') || 'none offered', '|', (c?.messages || []).map((m) => m.content || m.code).join(' / ').slice(0, 120)); if (id) await callStore(base, 'cancel_checkout', { id }).catch(() => {}); };
-
-for (const host of ['spool3d.com.au', 'www.spool3d.com.au', 'zextrude.com.au', 'www.thegoodguys.com.au', 'au.sovol3d.com', 'sovol3d.com.au', 'au.eryone3d.com', 'au.sunlu.com', 'au.jayo3d.com', 'au.geeetech.com', 'au.kingroon.com', 'au.artillery3d.com', 'au.polymaker.com', 'polymaker.com.au', 'au.esun3d.com', 'esun3d.com.au', 'esun.com.au', 'au.longer3d.com', 'au.comgrow.com', 'au.inslogic3d.com', 'au.biqu.equipment', 'au.tronxy3d.com', 'au.eufymake.com', 'www.eufymake.com', 'www.eufy.com', 'aoseed.com', 'au.aoseed.com', 'entina3d.com', 'www.entina3d.com', 'hzst3d.com', 'yasin3d.com', 'www.yasin3d.com', 'torwelltech.com', 'www.torwelltech.com', 'ovv3d.com', 'zonestar3d.com', 'www.zonestar3d.com', 'fusrock.com', 'www.fusrock.com', 'tianse3d.com', 'keleidi3d.com', 'keleidi.com', 'gst3d.com', 'lotmaxx.com', 'www.easythreed.com', 'kokoni3d.com', 'flyingbear3d.com', 'pxmalion.com', 'www.pxmalion.com', 'priline.com', 'www.wanhao3dprinter.com', 'jgmaker3d.com', 'www.jgmaker3d.com', 'www.bigtree-tech.com', 'bigtree-tech.com', 'colorfil3d.com', 'www.hyuncolor.com', '3dfilament.com.cn', 'www.esun3d.com', 'www.raise3d.com', 'jgaurora.com', 'www.lankeda3d.com', 'tronhoo3d.com', 'www.tronhoo3d.com', 'weedo3d.com', 'www.labists.com', 'labists.com', 'monoprice.com.au', 'www.monoprice.com.au']) {
-  const base = 'https://' + host;
-  try {
-    const all = []; for (let pg = 1; pg <= 3; pg++) { const j = await getJson(`${base}/products.json?limit=250&page=${pg}&country=AU`, { headers: shopHeaders(), tries: 1, timeout: 20000 }); all.push(...(j.products || [])); if ((j.products || []).length < 250) break; await wait(500); }
-    const f = all.filter(isFil); const rows = []; const places = {};
-    for (const p of f) for (const v of p.variants) { for (const x of [v.option1, v.option2, v.option3].filter(Boolean)) if (/^(?:US|USA|EU|UK|CA|CN|AU|China|Australia|Global|Others?)\b|warehouse|express|ship/i.test(x)) places[x] = (places[x] || 0) + (v.available ? 1 : 0); if (v.available && +v.price > 0) rows.push({ p: +v.price, t: p.title, v: v.title, id: v.id, g: v.grams, h: p.handle }); }
-    console.log('AA', host, all.length, 'products', f.length, 'PLA/PETG |', JSON.stringify(places).slice(0, 300), '|', rows.length, 'options in stock');
-    rows.sort((a, b) => a.p - b.p); for (const r of rows.filter((x, i, l) => l.findIndex((y) => y.t === x.t) === i).slice(0, 8)) console.log('AB', host, '|', r.p, '|', r.t.slice(0, 95), '|', r.v.slice(0, 60), '|', r.g);
-    const one = rows.find((r) => /1\s?kg|1000\s?g/i.test(r.t + r.v) && !/^(?:US|EU|UK|CA)\b/.test(r.v)) || rows[0];
-    if (one) { try { await quote(base, one, 1); await wait(2500); await quote(base, one, 4); } catch (e) { console.log('AC', host, err(e)); } }
-  } catch (e) {
-    let more = '';
-    if (!/ENOTFOUND/.test(err(e))) { try { const r = await page(base); more = `${r.s} ${r.u} ${(r.b.match(/<title[^>]*>([^<]*)/i) || [])[1] || ''} ${/cdn\.shopify/i.test(r.b) ? 'shopify' : /woocommerce/i.test(r.b) ? 'woocommerce' : ''}`.slice(0, 200); if (/woocommerce/i.test(r.b)) { const w = await page(`${base}/wp-json/wc/store/v1/products?per_page=20&search=PLA`); more += ` | woo api ${w.s} ${w.b.slice(0, 150)}`; } } catch (e2) { more = err(e2); } }
-    console.log('AA', host, err(e), '|', more);
-  }
-  await wait(500);
-}
-// The stores worth adding: what their own pages say about Australia
-for (const [host, paths] of [['sovol3d.com', ['/robots.txt', '/policies/shipping-policy', '/pages/shipping-policy', '/products/sovol-petg-3d-filaments-2kg']], ['inslogic3d.com', ['/robots.txt', '/policies/shipping-policy', '/pages/shipping-policy']], ['jamghe.com', ['/robots.txt', '/policies/shipping-policy', '/pages/shipping-policy']], ['biqu.equipment', ['/policies/shipping-policy', '/pages/shipping-policy']], ['spool3d.com.au', ['/robots.txt', '/policies/shipping-policy', '/pages/shipping', '/pages/about-us', '/pages/contact', '/policies/contact-information']]]) for (const p of paths) {
-  try { const r = await page('https://' + host + p); console.log('PG', host + p, r.s, r.b.length); if (r.s === 200) { const t = text(r.b).split('\n').map((x) => x.trim()); for (const l of (p === '/robots.txt' ? r.b.split('\n').filter((x) => /^(?:user-agent: \*|disallow: \/(?:products|collections|api|cart|checkout)|allow: \/)/i.test(x)).slice(0, 10) : t.filter((x) => /austral|\bAU\b|business days|working days|free shipping|warehouse|ships? from|ABN|customs|GST/i.test(x) && x.length < 420).slice(0, 22))) console.log('PT', host, '|', l.slice(0, 400)); } } catch (e) { console.log('PG', host + p, err(e)); } await wait(800);
-}
+const page = async (u) => { const r = await fetch(u, { headers: { 'user-agent': UA, 'accept-language': 'en-AU', cookie: 'localization=AU; cart_currency=AUD' }, signal: AbortSignal.timeout(20000) }); return { s: r.status, b: await r.text() }; };
+for (const [u, from, n] of [['https://inslogic3d.com/policies/shipping-policy', /shipping policy/i, 2600], ['https://sovol3d.com/policies/shipping-policy', /shipping policy/i, 2600], ['https://spool3d.com.au/returns-policy', /shipping/i, 2600]]) try { const r = await page(u); const t = text(r.b); const i = Math.max(0, t.search(from)); const body = t.slice(t.indexOf('\n', t.toLowerCase().lastIndexOf('shipping policy', i + 20000) > i ? t.toLowerCase().lastIndexOf('shipping policy') - 200 : i)); console.log('PP', u, r.s, '\n' + body.slice(0, n)); } catch (e) { console.log('PP', u, e.message); }
+for (const u of ['https://spool3d.com.au/shop', 'https://spool3d.com.au/products/prod_Uou0IUoqbIncPo', 'https://spool3d.com.au/sitemap.xml']) try { const r = await page(u); console.log('SL', u, r.s, r.b.length); for (const m of r.b.matchAll(/<script[^>]+ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) console.log('SL', m[1].slice(0, 1800)); if (/sitemap/.test(u)) console.log('SL', r.b.slice(0, 1500)); } catch (e) { console.log('SL', u, e.message); }

@@ -46,6 +46,16 @@ test("only this repo's own eBay job can save eBay prices", async () => {
   assert.deepEqual(await (await call('/ebay.json', {}, e)).json(), good);
 });
 
+test("AliExpress prices are kept apart from eBay's, and each only takes its own job's word", async () => {
+  const e = env();
+  const mine = { workflow_ref: 'elijahjohnsonaus-bot/filament/.github/workflows/aliexpress.yml@refs/heads/main' };
+  const post = (path, claims) => call(path, { method: 'POST', headers: { authorization: 'Bearer ' + pass(claims) }, body: JSON.stringify({ schema: 2, groups: [{ t: path }] }) }, e);
+  assert.deepEqual([(await post('/aliexpress.json', {})).status, (await post('/ebay.json', mine)).status, e.kv.size], [403, 403, 0]);
+  assert.deepEqual([(await post('/aliexpress.json', mine)).status, (await post('/ebay.json', {})).status], [200, 200]);
+  for (const p of ['/aliexpress.json', '/ebay.json']) assert.equal((await (await call(p, {}, e)).json()).groups[0].t, p);
+  assert.equal((await call('/temu.json', {}, e)).status, 404);
+});
+
 test("answers eBay's account deletion check", async () => {
   const r = await call('/ebay/account-deletion?challenge_code=abc123');
   const want = createHash('sha256').update('abc123' + 'filaoz_ebay_account_deletion_check_0001' + 'https://filament.example.workers.dev/ebay/account-deletion').digest('hex');
