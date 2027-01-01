@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { swatch } from '../colours.mjs';
 import { groupRows } from '../group.mjs';
-import { makeRow } from '../lib.mjs';
+import { makeRow, normaliseProduct } from '../lib.mjs';
 import { manualEbay } from '../market.mjs';
 import { bambuRows } from '../stores/bambu.mjs';
 import { crealityRows } from '../stores/creality.mjs';
 import { catalogRows } from '../stores/filamentaustralia.mjs';
 import { netoProducts } from '../stores/neto.mjs';
+import { asFeed as wooFeed } from '../stores/woo.mjs';
 
 const flight = (rows) => `<script>self.__next_f.push([1,${JSON.stringify(Object.entries(rows).map(([k, v]) => `${k}:${JSON.stringify(v)}`).join('\n') + '\n')}])</script>`;
 
@@ -52,6 +53,21 @@ test('3D Printer Gear: product tiles', () => {
 test('Filament Australia catalogue', () => {
   const r = catalogRows({ key: 'fa', base: 'https://www.filamentaustralia.com.au' }, { skus: { 'pla-bondi-blue-r': { p: 1699, s: 4 }, 'asa-cf-black-r': { p: 3699, s: 0 } } });
   assert.deepEqual(r.map((x) => [x.m, x.c, x.p, x.a, x.r, x.u]), [['PLA', 'Bondi Blue', 16.99, 1, 1, 'https://www.filamentaustralia.com.au/pla/bondi-blue/'], ['ASA', 'Black', 36.99, 0, 1, 'https://www.filamentaustralia.com.au/asa-cf/black/']]);
+});
+
+test('WooCommerce: every colour with its own price and stock', () => {
+  const store = { key: '3dma', base: 'https://3dma.au', brand: '3DMA', rollKg: 1 };
+  const prices = (price, regular) => ({ price, regular_price: regular, currency_code: 'AUD', currency_minor_unit: 2 });
+  const p = { id: 512, name: 'Ultra PLA+ High Flow &#8211; New', slug: 'ultra', type: 'variable', permalink: 'https://3dma.au/product/ultra/', sku: 'U', description: '<p>Low waste.</p>', short_description: '', prices: prices('1596', '1995'), images: [], categories: [{ name: 'PLA Range' }], weight: '1.25', is_in_stock: true, is_purchasable: true };
+  const v = (id, variation, price, ok = true) => ({ id, parent: 512, variation, prices: prices(price, '1995'), is_in_stock: ok, is_purchasable: true, weight: '1.25', sku: 'U-' + id, permalink: `https://3dma.au/product/ultra/?attribute_pa_colour=${id}&#038;x=1`, images: [{ src: 'https://3dma.au/a.jpg' }] });
+  const rows = normaliseProduct(store, wooFeed(p, [v(1, 'Colour: Orange', '1596'), v(2, 'Colour: Purple, Gold & Black', '1596'), v(3, 'Colour: Red', '1596', false)]));
+  assert.deepEqual(rows.map((r) => [r.c, r.p, r.cp, r.a, r.kg, r.e]), [['Orange', 15.96, 19.95, 1, 1, 0], ['Purple, Gold & Black', 15.96, 19.95, 1, 1, 0], ['Red', 15.96, 19.95, 0, 1, 0]]);
+  assert.equal(rows[0].u, 'https://3dma.au/product/ultra/?attribute_pa_colour=1&x=1');
+  assert.match(rows[0].t, /^3DMA Ultra PLA\+ High Flow/);
+  const two = wooFeed({ ...p, name: 'PLA' }, [v(1, 'Colour: Black, Size: 5kg', '7000')]);
+  assert.deepEqual([two.options.map((o) => o.name), two.variants[0].option1, two.variants[0].option2], [['Colour', 'Size'], 'Black', '5kg']);
+  const plain = normaliseProduct(store, wooFeed({ ...p, name: 'Silk PLA 1kg', type: 'simple' }));
+  assert.deepEqual([plain.length, plain[0].p, plain[0].u], [1, 15.96, 'https://3dma.au/product/ultra/']);
 });
 
 test('swatches', () => {

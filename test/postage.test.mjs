@@ -166,3 +166,9 @@ test('reads a whole catalogue page by page and finds out who makes what', async 
     assert.deepEqual(asked.at(-1), [undefined, 'c2']);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('a published rule that leaves doubt says "about", free postage included', () => {
+  const rule = { post: { flat: 9.95, free: 149, about: true } };
+  assert.deepEqual([postageFor(rule, null, 1, 13.56), postageFor(rule, null, 10, 159.6)], [{ cost: 9.95, about: true }, { cost: 0, about: true }]);
+  assert.deepEqual(postageFor({ post: { flat: 8, free: 77 } }, null, 4, 80), { cost: 0 });
+});

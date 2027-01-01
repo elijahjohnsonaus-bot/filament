@@ -52,6 +52,7 @@ ul{list-style:none}
 .views{display:flex;gap:4px}
 .views button{padding:8px 14px;border-radius:8px;font-weight:600;color:var(--band-mute)}
 .views button[aria-pressed=true]{color:var(--band-ink);background:var(--band-field)}
+.views b{display:inline-block;min-width:20px;height:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:var(--lilac);color:#1b1233;font-size:13px;line-height:20px;text-align:center}
 .find{position:sticky;top:0;z-index:2;padding-top:var(--top)}
 .find .in{display:flex;gap:10px;padding-block:4px 10px}
 .find input{flex:1;min-width:0;height:46px;padding:0 14px;border:0;border-radius:10px;background:var(--band-field);color:var(--band-ink);font-size:17px;-webkit-appearance:none;appearance:none}
@@ -118,6 +119,14 @@ ul{list-style:none}
 .gap span{display:block;font-weight:400;font-size:15px;color:var(--mute)}
 .gap+.row{border-top:0}
 
+/* Deals: a list of links, nothing to filter */
+.on-deals :is(.find,.mats,#side,#dots,.tools,#post,#pills,.sum,#more){display:none}
+.on-deals .top{box-shadow:0 1px 0 var(--band)}
+.deal{grid-template-columns:minmax(0,1fr) auto;color:inherit;text-decoration:none}
+.deal .shop{color:var(--accent)}
+.over .name{font-weight:400}
+.over :is(.name,.tick,.shop){color:var(--mute)}
+
 .detail{padding:4px 0 20px}
 .facts{display:flex;gap:14px;align-items:flex-start}
 .facts img{flex:none;width:84px;height:84px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line)}
@@ -173,11 +182,14 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
 .st div+div{text-align:right;flex:none}
 .st .bad{color:var(--ink);font-weight:600}
 #storesbody>h3{font-size:17px;margin:20px 0 6px}
-@media (max-width:359px){.tools{flex-wrap:wrap}}
+@media (max-width:379px){.views{gap:0}.views button{padding-inline:10px}}
+@media (max-width:359px){.tools{flex-wrap:wrap}.mark{font-size:28px}.mark i{width:18px;height:18px;border-width:5px}}
 @media (min-width:600px){dialog{margin:auto;border-radius:16px}.name{font-size:18px}}
 @media (min-width:960px){
   .fbtn{display:none}
   .page{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 48px}
+  .on-deals .page{display:block}
+  .on-deals .page>div{max-width:760px}
   #side{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto;align-self:start;padding:0 10px 0 4px;margin-left:-4px;scrollbar-width:thin}
   #side .fs:first-child{padding-top:0}
   .hit{padding:15px 0}
@@ -195,6 +207,7 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
   <div class="views" role="group" aria-label="Where the prices come from">
     <button type="button" data-view="shops" aria-pressed="true">Shops</button>
     <button type="button" data-view="ebay" aria-pressed="false">eBay</button>
+    <button type="button" data-view="deals" aria-pressed="false">Deals<b id="dnum" hidden></b></button>
   </div>
 </div></header>
 <div class="band find"><div class="in">
@@ -215,7 +228,7 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
       </select></label>
     </div>
     <div class="post" id="post"><span id="post-l">Postage for</span><div class="seg" id="rolls" role="group" aria-labelledby="post-l"></div></div>
-    <div class="note" id="ebay" hidden></div>
+    <div class="note" id="note" hidden></div>
     <div class="pills" id="pills" hidden></div>
     <p class="sum" aria-live="polite"><strong id="count">Loading prices</strong><button type="button" class="link" id="status" hidden></button></p>
     <ul class="list" id="list"></ul>
@@ -250,6 +263,8 @@ const FAMILIES = [['K', 'Black', '#17181b'], ['W', 'White', '#f6f6f3'], ['S', 'G
 const SIZES = [['', 'Any size'], ['one', 'Single'], ['bulk', 'Bulk']];
 const ROLLS = [1, 2, 4, 10]; // the order sizes the scanner finds postage for (postage.mjs)
 const KINDS = [['brand', "Brands' own stores"], ['shop', 'Australian shops'], ['overseas', 'Shipped from overseas']];
+// Brands that also sell on eBay and Amazon here. A shop's own brand doesn't, so there's nothing to look up.
+const ON_MARKETS = new Set(['Bambu Lab', 'Creality', 'SUNLU', 'eSUN', 'Polymaker', 'ELEGOO', 'JAYO', 'Anycubic', 'Flashforge', 'Geeetech', 'Kingroon', 'QIDI', 'Snapmaker', 'Overture', 'ERYONE', 'AMOLEN', 'ZIRO', 'iSANMATE', 'TECBEARS', 'HATCHBOX', 'Sovol', 'GIANTARM', 'TINMORRY', 'R3D', 'Voxelab', 'CC3D', 'Inslogic']);
 const MANY = ['#d3262b', '#f0761e', '#f4cd1c', '#2f9a4b', '#2165c9', '#7146b6'];
 
 const $ = (id) => document.getElementById(id);
@@ -415,7 +430,7 @@ function ticket(v) {
   const [d, c] = v.toFixed(2).split('.');
   return h('span', { class: 'tick', 'aria-hidden': 'true' }, '$' + d, h('sup', null, c));
 }
-const postText = (o) => (o.sh == null ? 'not known' : o.sh ? (o.about ? 'about ' : '') + money(o.sh) : 'free');
+const postText = (o) => (o.sh == null ? 'not known' : o.sh ? (o.about ? 'about ' : '') + money(o.sh) : o.about ? 'probably free' : 'free');
 // The pack and what it costs, in parts that each stay on one line.
 function packText(g, o) {
   const one = Math.abs(g.kg - 1) < 0.001;
@@ -423,7 +438,7 @@ function packText(g, o) {
   if (o.sh === undefined && one) return [g.r ? '1 kg refill' : '1 kg roll'];
   const what = o.q > 1 ? `${o.q} × ${w}${g.r ? ' refills' : ''}` : g.r ? (one ? '1 kg refill' : `${w} of refills`) : w;
   const text = `${what} for ${money(o.p)}`;
-  return o.sh === undefined ? [text] : o.sh === null ? [text, 'plus postage'] : o.sh ? [text, `+ ${postText(o)} postage`] : [text, 'free postage'];
+  return o.sh === undefined ? [text] : o.sh === null ? [text, 'plus postage'] : [text, `${o.sh ? '+ ' : ''}${postText(o)} postage`];
 }
 function colourText(r) {
   const named = r.c.filter((c) => c[0]);
@@ -475,7 +490,7 @@ function detail(r, id) {
   const sums = ebay ? [] : ROLLS.map((n) => ({ n, ...order(g, n) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
   const sh = ebay ? g.sh : sums[0].sh;
   facts.push(sh == null ? `${price}. ${ebay ? "Postage wasn't shown, so add it yourself." : "Postage to 2527 isn't known, so check it at the checkout."}`
-    : sums.length > 1 ? `${price}, before postage.` : sh ? `${price}, plus ${sums[0]?.about ? 'about ' : ''}${money(sh)} postage to 2527.` : `${price}, with free postage to 2527.`);
+    : sums.length > 1 ? `${price}, before postage.` : sh ? `${price}, plus ${sums[0]?.about ? 'about ' : ''}${money(sh)} postage to 2527.` : `${price}, with ${sums[0]?.about ? 'probably ' : ''}free postage to 2527.`);
   if (g.n) facts.push(`${g.n} to get this price.`);
   if (g.r) facts.push("This is a refill. It doesn't come with a spool.");
   if (g.e) facts.push(`The store's price list doesn't give the weight, so ${weight(g.kg)} is a guess from the shipping weight. Check it on the product page.`);
@@ -511,6 +526,10 @@ function detail(r, id) {
     if (others.length) box.append(h('h3', null, 'The same filament elsewhere'), h('ul', { class: 'also' }, others.map((x) => h('li', null, h('a', { href: linkOf(x.g, x.g.c[0]), target: '_blank', rel: 'noopener' },
       h('span', null, STORE[x.g.s]?.name, h('em', null, units(packText(x.g, x.o), x.g.c.length > 1 ? count(x.g.c.length, 'colour') : x.g.c[0][0]))), h('b', null, `${money(x.o.pk)}/kg`))))));
   }
+  if (!ebay && ON_MARKETS.has(g.b)) {
+    const [onEbay, onAmazon] = searchLinks(`${g.t} ${weight(g.kg)}`).map(([name, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, name));
+    box.append(h('p', { class: 'small' }, 'Look for this one on ', onEbay, ' or ', onAmazon, '.'));
+  }
   return box;
 }
 
@@ -532,7 +551,6 @@ function drawControls() {
   press($('rolls'), [[0, 'Off', 'No postage'], ...ROLLS.map((n) => [n, n === 1 ? '1 roll' : String(n), count(n, 'roll')])], (v) => S.rolls === v, (v) => { S.rolls = v; });
   $('post').hidden = S.view === 'ebay';
   $('sort').value = S.sort;
-  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
 }
 
 const FACETS = [];
@@ -602,7 +620,7 @@ function drawPills() {
   $('fnum').textContent = n;
 }
 
-// ------------------------------------------------------------------ store list and eBay note
+// ------------------------------------------------------------------ store list, eBay and deals
 
 // "Postage $10 for 1 roll, free for 4", going by the store's cheapest single roll.
 function storePostage(s) {
@@ -620,23 +638,48 @@ function drawStatus() {
   const line = (s) => h('div', { class: 'st' }, h('div', null, h('a', { href: safe(s.base), target: '_blank', rel: 'noopener' }, s.name), s.place ? h('div', null, s.place) : null, s.count ? h('div', null, storePostage(s)) : null),
     h('div', null, s.ok ? h('div', null, s.count ? count(s.count, 'product') : 'Nothing in stock') : h('div', { class: 'bad' }, "Couldn't be read"), h('div', null, s.scannedAt ? (s.ok ? 'Checked ' : 'Prices from ') + ago(s.scannedAt) : 'Not read yet')));
   $('storesbody').replaceChildren(...KINDS.flatMap(([k, title]) => { const of = D.stores.filter((s) => s.kind === k); return of.length ? [h('h3', null, title), ...of.map(line)] : []; }),
-    h('h3', null, 'Not in FilaOz'), h('p', { class: 'small' }, "These sell filament here too, but their websites turn price checkers away, so you'd need to look yourself: Amazon, Core Electronics, Jaycar, Bilby3D, PB Tech, Scorptec, PC Case Gear, Maker Store and eSUN's own store."));
+    h('h3', null, 'Not in FilaOz'), h('p', { class: 'small' }, "These sell filament here too, but their websites turn price checkers away, so you'd need to look yourself: Amazon, Core Electronics, Jaycar, Bilby3D, 3D Radical Prints, PB Tech, Scorptec, PC Case Gear, Maker Store and eSUN's own store. When someone spots a good price at one of them, it shows up under Deals."));
 }
-function searchLinks() {
-  const q = S.q.trim() || [...S.m][0] || 'PLA';
+function searchLinks(q = S.q.trim() || [...S.m][0] || 'PLA') {
   const t = encodeURIComponent(/filament/i.test(q) ? q : q + ' filament');
   return [['eBay', `https://www.ebay.com.au/sch/i.html?_nkw=${t}&_sacat=183065&LH_BIN=1&LH_PrefLoc=1&_sop=15&_stpos=2527`], ['Amazon', `https://www.amazon.com.au/s?k=${t}`], ['Core Electronics', `https://core-electronics.com.au/catalogsearch/result/?q=${t}`],
     ['Jaycar', `https://www.jaycar.com.au/search?text=${t}`], ['AliExpress', `https://www.aliexpress.com/w/wholesale-${t.replace(/%20/g, '-')}.html`]];
 }
-function drawEbay() {
-  const on = S.view === 'ebay';
-  $('ebay').hidden = !on;
-  $('foot').textContent = on ? 'These are eBay listings from sellers in Australia, new items only. Check the listing before you buy.' : "Prices come straight from each store's website, twice a day. Postage is what each store's checkout or delivery page charges to send that many rolls to 2527. It's looked up about once a month, so check the total before you pay.";
-  if (!on) return;
-  const link = (t) => h('a', { href: searchLinks()[0][1], target: '_blank', rel: 'noopener' }, t);
-  $('ebay').replaceChildren(h('h2', null, 'eBay Australia'), E
-    ? h('p', null, `Each price includes postage to 2527. ${E.byHand ? 'Checked by hand' : 'Checked'} ${ago(E.checkedAt)}. `, link('Search eBay yourself'))
-    : h('p', null, "There are no eBay prices yet. They'll show up here once the eBay keys are added. ", link('Search eBay yourself')));
+const isOver = (d) => d.over || Date.parse(d.end) < Date.now() || Date.parse(d.from) > Date.now();
+const until = (iso) => { const hours = (Date.parse(iso) - Date.now()) / 36e5; return hours < 36 ? `ends in ${count(Math.max(1, Math.round(hours)), 'hour')}` : `ends in ${Math.round(hours / 24)} days`; };
+const day = (iso) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+function dealRow(d) {
+  const over = isOver(d);
+  const shop = d.w && !d.s.includes(d.w) ? `${d.s}, ${d.w}` : d.s;
+  return h('li', { class: 'row' + (over ? ' over' : '') }, h('a', { class: 'hit deal', href: `https://www.ozbargain.com.au/node/${+d.id}`, target: '_blank', rel: 'noopener' },
+    h('span', { class: 'what' }, h('span', { class: 'name' }, d.t), shop ? h('span', { class: 'shop' }, shop) : null,
+      h('span', { class: 'pack' }, units(over ? `Ended${d.end ? ' ' + day(d.end) : ''}` : [`Posted ${ago(d.on)}`, d.end ? until(d.end) : '']))),
+    h('span', { class: 'cost' }, d.pk ? [ticket(d.pk), h('span', { class: 'sr' }, money(d.pk)), h('span', null, 'per kg')] : null)));
+}
+function drawDeals() {
+  const all = D.deals?.list || [];
+  const [live, over] = [all.filter((d) => !isOver(d)), all.filter((d) => isOver(d) && !(Date.parse(d.from) > Date.now()))];
+  $('list').replaceChildren(...(live.length ? live.map(dealRow) : [h('li', { class: 'empty' }, h('h2', null, 'No filament deals on right now'), h('p', null, 'FilaOz looks again twice a day.'))]),
+    ...(over.length ? [h('li', { class: 'gap' }, 'Ended lately', h('span', null, "So you know what's worth waiting for.")), ...over.map(dealRow)] : []));
+  $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
+}
+function drawViews() {
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === S.view));
+  document.body.classList.toggle('on-deals', S.view === 'deals');
+  const live = (D.deals?.list || []).filter((d) => !isOver(d)).length;
+  $('dnum').hidden = !live;
+  $('dnum').textContent = live;
+  $('note').hidden = S.view === 'shops';
+  $('foot').textContent = { ebay: 'These are eBay listings from sellers in Australia, new items only. Check the listing before you buy.',
+    deals: "The price per kg is worked out from the post's title. It's before postage, unless the title says delivered.",
+    shops: "Prices come straight from each store's website, twice a day. Postage is what each store's checkout or delivery page charges to send that many rolls to 2527. It's looked up about once a month, so check the total before you pay." }[S.view];
+  const link = (t, u) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
+  const mine = () => link('Search eBay yourself', searchLinks()[0][1]);
+  if (S.view === 'ebay') $('note').replaceChildren(h('h2', null, 'eBay Australia'), E
+    ? h('p', null, `Each price includes postage to 2527. ${E.byHand ? 'Checked by hand' : 'Checked'} ${ago(E.checkedAt)}. `, mine())
+    : h('p', null, "There are no eBay prices yet. They'll show up here once the eBay keys are added. ", mine()));
+  if (S.view === 'deals') $('note').replaceChildren(h('h2', null, 'Filament deals from OzBargain'),
+    h('p', null, `Good prices that people have spotted, eBay and Amazon included. Tap one for its code, postage and conditions. ${D.deals ? `Checked ${ago(D.deals.at)}. ` : "The list couldn't be read lately. "}`, link('See them all', 'https://www.ozbargain.com.au/tag/3d-printer-filament')));
 }
 
 // ------------------------------------------------------------------ putting it together
@@ -657,11 +700,16 @@ function drawList() {
   if (!list.length && rows().length) $('list').append(h('li', { class: 'empty' }, h('h2', null, 'Nothing in stock matches'), h('p', null, 'Try a shorter search or fewer filters.'), h('button', { type: 'button', class: 'go', onclick: clearAll }, 'Clear everything')));
   $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
 }
-function draw() { drawControls(); drawEbay(); drawList(); drawPills(); drawStatus(); for (const f of FACETS) f(); }
+function draw() {
+  drawViews();
+  if (S.view === 'deals') { drawDeals(); return; }
+  drawControls(); drawList(); drawPills(); drawStatus();
+  for (const f of FACETS) f();
+}
 function change() { shown = PAGE; save(); draw(); }
 
 let typing = 0;
-$('q').addEventListener('input', (e) => { S.q = e.target.value; clearTimeout(typing); typing = setTimeout(() => { shown = PAGE; drawList(); drawEbay(); for (const f of FACETS) f(); }, 120); });
+$('q').addEventListener('input', (e) => { S.q = e.target.value; clearTimeout(typing); typing = setTimeout(() => { shown = PAGE; drawList(); drawViews(); for (const f of FACETS) f(); }, 120); });
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
 $('sort').addEventListener('change', (e) => { S.sort = e.target.value; change(); });
 $('more').addEventListener('click', () => { const from = shown; shown += PAGE; $('list').append(...paint(from, shown)); $('more').hidden = shown >= list.length; });

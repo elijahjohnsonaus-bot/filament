@@ -357,6 +357,9 @@ const isColourOpt = (o) => /colou?r|颜色|shade/i.test(o?.name || '');
 const isWeightish = (s) => /^\s*(?:\d+\s*[x×*]\s*)?\d+(?:\.\d+)?\s*(?:kgs?|g|grams?)\b|\b(?:rolls?|spools?|pack)\b/i.test(s);
 const isSizeOnly = (s) => /^default title$/i.test(s) || !String(s).replace(/(?<![\d.])(?:1\.75|2\.85|3\.0)\s*(?:mm\b)?|(?:\b\d+\s*[x×*]\s*)?\b\d+(?:\.\d+)?\s*(?:kgs?|g|gms?|grams?|lbs?)\b(?:\/(?:roll|spool))?(?:\s*[x×*]\s*\d+\s*(?:rolls?|spools?|packs?)?)?|\b\d+\s*(?:rolls?|spools?|packs?)\b|[\s,/|()-]+/gi, '');
 
+// "2 × PLA Black + 1 × PLA White" as [[2, 'PLA Black'], [1, 'PLA White']], or null.
+const kitOf = (t) => { const bits = t.split(/\s+\+\s+/).map((x) => x.match(/^\s*(\d{1,2})\s*[×x]\s+(\S.*)$/i)); return bits.every(Boolean) ? bits.map((m) => [+m[1], m[2]]) : null; };
+
 export function normaliseProduct(store, p) {
   const type = p.product_type || '';
   const tags = Array.isArray(p.tags) ? p.tags.join(' ') : String(p.tags || '');
@@ -383,12 +386,25 @@ export function normaliseProduct(store, p) {
   let stated = null;
   const least = Math.min(20, +(String(p.body_html || '').replace(/<[^>]+>/g, ' ').match(/\bminimum order(?: quantity)?\s*(?:is|of|:)?\s*(\d+)\s*(?:rolls?|spools?)\b/i)?.[1] || 1)); // a store that won't sell one
   const several = new Set((rawTitle.match(/\b(?:PLA|PETG|ABS|ASA|TPU|PCTG)\b/gi) || []).map((x) => x.toUpperCase())).size > 1;
+  const kits = (p.variants || []).length > 8 && p.variants.some((v) => / \+ /.test(v.title) && kitOf(v.title)); // a pack that lists every mix of rolls
+  const dash = store.dashColour && rawTitle.match(/^(.+?) - (?:(matte|transparent|translucent) )?(.+)$/i); // "Essential PETG - Transparent Yellow"
   const out = [];
   for (const v of p.variants || []) {
     const price = parseFloat(v.price) * fx;
     if (!isFinite(price) || price <= 0) continue;
     const vt = v.title && !/^default title$/i.test(v.title) ? v.title.replace(/^#/, '') : '';
     if (NOT_BUYABLE.test(vt) || ALWAYS_REJECT.test(vt.replace(PRINTER_PHRASE, ' '))) continue;
+    if (kits) {
+      // One card per material, for the packs that are all the same one.
+      const kit = kitOf(vt) || [];
+      const of = [...new Set(kit.map((x) => baseMaterial(x[1])))];
+      if (of.length !== 1 || of[0] === 'Other') continue;
+      const brand = brandOf(rawTitle, p.vendor, store.brand || '');
+      const row = makeRow({ store, title: withBrand(`${of[0]} ${cleanTitle(rawTitle)}`, brand), colour: 'Mix your own colours', base: of[0], d: parseDiameter(rawTitle) ?? store.diameter ?? null, kg: kit.reduce((n, x) => n + x[0], 0) * (store.rollKg || 1), est: !store.rollKg, price,
+        was: parseFloat(v.compare_at_price) * fx > price ? parseFloat(v.compare_at_price) * fx : null, avail: Boolean(v.available), url: v.url || `${store.base}/products/${p.handle}?variant=${v.id}`, img: p.images?.[0]?.src || p.image || '', brand });
+      if (row) out.push(row);
+      continue;
+    }
 
     // Work option by option where the feed names them; fall back to splitting the variant title.
     let parts = opts.length ? opts.map((o, i) => ({ name: o.name || '', value: v['option' + (i + 1)] ?? '', colour: i === colourIdx })) : [];
@@ -424,6 +440,7 @@ export function normaliseProduct(store, p) {
       else if (w.est && store.rollKg && Math.abs(w.kg - store.rollKg * n) < 0.01) w = { ...w, est: false }; // its pages say so, its feed doesn't
       else if (w.est && w.kg === n && /\bultimaker\b/i.test(rawTitle)) w = { kg: 0.75 * n, est: true }; // UltiMaker rolls are 750 g
     }
+    if (store.packs?.[p.handle]) w = { kg: store.packs[p.handle], est: false }; // only its description says how many are in the box
     // "Pick any 10 rolls" bundles list every mix of colours as its own variant. One card is enough.
     const mix = w.kg >= 2 && parts.length >= 2 && (p.variants || []).length > 8 && !parts.some((x) => isWeightish(x.value) || MATERIAL_STRONG.test(x.value));
     if (mix) { rest = []; colour = 'Mix your own colours'; }
@@ -443,6 +460,9 @@ export function normaliseProduct(store, p) {
       if (!colour && more.length) colour = cleanColour(more.join(' '));
       rest = rest.filter((x) => x !== restMat && !/^FDM deals?$/i.test(x));
       if (!colour && / - /.test(name)) ({ line: name, colour } = splitLine(name, base));
+    } else if (!colour && dash) {
+      name = cleanTitle([dash[1], dash[2]].filter(Boolean).join(' '));
+      colour = cleanColour(dash[3]);
     } else if (!colour && base !== 'Support' && !/\bbundle\b/i.test(name)) {
       ({ line: name, colour } = splitLine(name, base));
     }

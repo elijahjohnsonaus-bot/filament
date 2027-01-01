@@ -1,12 +1,20 @@
+import { execFileSync as run } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { UA } from './lib.mjs';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const text = (h) => String(h || '').replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<(?:br|\/p|\/li|\/h\d|\/tr|\/div)[^>]*>/gi, ' / ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-const get = async (u) => { await wait(900); const r = await fetch(u, { headers: { 'user-agent': UA, accept: '*/*' } }); return { s: r.status, h: r.headers, b: await r.text() }; };
-// Creative Monkey: its filament collections, its boxes, and every filament title
-{ const r = await get('https://www.creativemonkey.com.au/collections.json?limit=250'); for (const c of JSON.parse(r.b).collections) console.log('MC', c.handle, '|', c.title, '|', c.products_count); }
-{ const r = await get('https://www.creativemonkey.com.au/products.json?limit=250&country=AU'); for (const p of JSON.parse(r.b).products) { if (/box|pack|bundle|clearance|sample/i.test(p.title)) console.log('MB', p.handle, '|', p.title, '|', p.options.map((o) => o.name + ':' + o.values.join('/')).join(' & '), '|', p.variants.map((v) => `${v.title} $${v.price} ${v.grams}g ${v.available}`).join(' ; ').slice(0, 300), '|', text(p.body_html).slice(0, 500)); if (/PLA|PETG|ABS|ASA|TPU/.test(p.title)) console.log('MT', p.title, '|', p.tags.join(','), '|', p.variants[0].price, p.variants[0].grams, p.variants[0].available); } const one = JSON.parse(r.b).products.find((p) => /^Essential PLA/.test(p.title)); console.log('MD', text(one.body_html).slice(0, 900)); }
-// 3DMA: can all the variations be listed in one go, and where does a page say the net weight?
-{ const r = await get('https://3dma.au/wp-json/wc/store/v1/products?type=variation&per_page=100&page=1'); console.log('WV', r.s, r.h.get('x-wp-total'), r.h.get('x-wp-totalpages')); const j = JSON.parse(r.b); for (const v of j.slice(0, 4)) console.log('WW', v.id, v.type, v.parent, v.name, v.variation, v.prices.price, v.is_in_stock, v.weight); console.log('WP', new Set(j.map((v) => v.parent)).size, 'parents'); }
-{ const r = await get('https://3dma.au/product/core-pla/?attribute_pa_colour=black'); const t = text(r.b); console.log('WN', r.s, [...t.matchAll(/.{60}\b(?:net|1\s?kg|1000\s?g)\b.{60}/gi)].map((m) => m[0]).slice(0, 8).join(' ## ')); console.log('WL', [...r.b.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1].replace(/\s+/g, ' ').slice(0, 900)).join(' ## ')); console.log('WG', [...t.matchAll(/.{50}\bGST\b.{50}/g)].map((m) => m[0]).slice(0, 4).join(' ## ')); console.log('WX', [...t.matchAll(/.{30}\$\s?\d+(?:\.\d\d)?.{30}/g)].map((m) => m[0]).slice(0, 10).join(' ## ')); }
-// TinyFab's pack options and OzFDM's price breaks
-{ const r = await get('https://www.tinyfab3d.com.au/products.json?limit=250&country=AU'); const p = JSON.parse(r.b).products.find((x) => x.handle === 'essentials-3-spool-pack'); console.log('TP', p.variants.map((v) => v.title).filter((x, i) => i % 9 === 0).join(' ; ')); console.log('TS', p.variants.filter((v) => v.available).length, 'of', p.variants.length); }
+const keys = '3dma,tinyfab,ozfdm,creativemonkey';
+mkdirSync('new', { recursive: true });
+try { console.log(run('node', ['scan.mjs', '--dir', 'new', '--only', keys, '--no-postage'], { encoding: 'utf8' })); } catch (e) { console.log(e.stdout, e.stderr); }
+const j = JSON.parse(readFileSync('new/prices.json', 'utf8'));
+for (const g of j.groups) console.log('GR', g.s, '|', g.t, '|', g.o || '', '|', g.m, (g.f || []).join('+'), '|', g.kg, 'kg', g.e ? 'GUESS' : '', '|', g.p, g.cp || '', '|', g.pk, '|', g.r ? 'refill' : '', g.b, g.d, '|', g.c.length, 'in', g.z || 0, 'out |', g.c.slice(0, 5).map((c) => c[0]).join(', '), '|', g.c[0][1], '|', g.n || '');
+console.log('DL', JSON.stringify(j.deals, null, 1));
+const text = (h) => String(h || '').replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const get = async (u) => { const r = await fetch(u, { headers: { 'user-agent': UA } }); return r.text(); };
+for (const u of ['https://www.creativemonkey.com.au/products/essential-pla-black', 'https://www.creativemonkey.com.au/collections/essential-pla', 'https://www.creativemonkey.com.au/collections/glow-in-the-dark-pla']) { const t = text(await get(u)); console.log('KG', u, [...t.matchAll(/.{50}\b\d+(?:\.\d+)?\s?(?:kg|g)\b.{50}/gi)].map((m) => m[0]).slice(0, 6).join(' ## ')); }
+{ const t = text(await get('https://3dma.au/product/core-pla/')); console.log('AS', t.match(/Free shipping over \$149.{0,400}/)?.[0], '##', [...t.matchAll(/\*\s*WA.{0,160}/g)].map((m) => m[0]).slice(0, 3).join(' ## ')); }
+try { console.log(run('node', ['verify.mjs', '--dir', 'new', '--each', '5'], { encoding: 'utf8' })); } catch (e) { console.log(e.stdout, e.stderr); }
+// keep the result where I can fetch it
+run('git', ['config', 'user.name', 'scratch']); run('git', ['config', 'user.email', 'scratch@users.noreply.github.com']);
+const blob = run('git', ['hash-object', '-w', 'new/prices.json'], { encoding: 'utf8' }).trim();
+const tree = run('git', ['mktree'], { input: `100644 blob ${blob}\tprices.json\n`, encoding: 'utf8' }).trim();
+const sha = run('git', ['commit-tree', tree, '-m', 'Scratch result'], { encoding: 'utf8' }).trim();
+console.log(run('git', ['push', '-qf', 'origin', `${sha}:refs/heads/data-next`], { encoding: 'utf8' }), 'pushed', sha);

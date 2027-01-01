@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { groupRows } from '../group.mjs';
 import { baseMaterial, cleanColour, cleanTitle, finishesOf, normaliseProduct, parseDiameter, parseWeight, splitLine, titleLooksFilament } from '../lib.mjs';
 
 const store = { key: 'x', base: 'https://x.test' };
@@ -118,4 +119,22 @@ test('a minimum order counts as the pack', () => {
 
 test('a print bed sheet named after a plastic is not filament', () => {
   assert.equal(one({ title: 'Prusa CORE One PA Nylon Powder-coated Print Sheet', variants: [v('Default Title', 83.99)] }).length, 0);
+});
+
+test('a pack that lists every mix of rolls is one card per material', () => {
+  const shop = { ...store, brand: 'TinyFab', rollKg: 1 };
+  const mixes = ['3 × PLA Black', '2 × PLA Black + 1 × PLA White', '2 × PLA Black + 1 × PETG White', '1 × PLA Black + 1 × PLA Matte White + 1 × PLA Grey', '3 × PETG White', '2 × PETG White + 1 × PETG Black', '3 × PLA White', '3 × PLA Grey', '3 × PETG Silver'];
+  const r = normaliseProduct(shop, { title: 'Essential Starter Pack', handle: 'pack', vendor: 'TinyFab 3D', product_type: '3D Printer Filament Bundle', tags: [], options: [{ name: 'Pack' }], variants: mixes.map((m, i) => ({ id: i, title: m, option1: m, price: '39.90', available: true, grams: 3834 })) });
+  const cards = groupRows(r, { x: 'https://x.test' });
+  assert.deepEqual(cards.map((g) => [g.t, g.m, g.kg, g.pk, g.c.map((c) => c[0])]), [['TinyFab PLA Essential Starter Pack', 'PLA', 3, 13.3, ['Mix your own colours']], ['TinyFab PETG Essential Starter Pack', 'PETG', 3, 13.3, ['Mix your own colours']]]);
+});
+
+test('stores that name products "line - colour", and boxes only the description sizes', () => {
+  const shop = { ...store, brand: 'Creative Monkey', rollKg: 1, dashColour: true, packs: { box: 12 } };
+  const of = (title, more = {}) => normaliseProduct(shop, { title, handle: 'h', vendor: 'Creative Monkey', tags: [], options: [{ name: 'Title' }], variants: [v('Default Title', 17.99)], ...more }).map((r) => [r.t, r.c, r.kg, r.pk, r.e])[0];
+  assert.deepEqual(of('Essential PETG - Traffic Red'), ['Creative Monkey Essential PETG', 'Traffic Red', 1, 17.99, 0]);
+  assert.deepEqual(of('Essential PETG - Transparent Yellow'), ['Creative Monkey Essential PETG Transparent', 'Yellow', 1, 17.99, 0]);
+  assert.deepEqual(of('Tri-Colour Silk PLA -  Purple, Gold & Black'), ['Creative Monkey Tri-Colour Silk PLA', 'Purple, Gold & Black', 1, 17.99, 0]);
+  const box = normaliseProduct(shop, { title: 'Essential PETG - by the Box', handle: 'box', tags: [], options: [{ name: 'Color' }], variants: [v('Black', 179.99, { option1: 'Black', grams: 16000 })] })[0];
+  assert.deepEqual([box.t, box.c, box.kg, box.pk], ['Creative Monkey Essential PETG - by the Box', 'Black', 12, 15]);
 });

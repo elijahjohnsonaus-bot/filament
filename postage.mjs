@@ -122,9 +122,8 @@ export async function askStore(store, cards, { log = console.log, known = [], be
 export function postageFor(store, points, kg, price) {
   const r = store.post;
   if (r) {
-    if (r.free != null && price >= r.free) return { cost: 0 };
-    const cost = r.flat ?? r.bands?.find(([max]) => kg <= max)?.[1];
-    return cost == null ? null : { cost };
+    const cost = r.free != null && price >= r.free ? 0 : r.flat ?? r.bands?.find(([max]) => kg <= max)?.[1];
+    return cost == null ? null : { cost, ...(r.about ? { about: true } : {}) }; // `about`: its page leaves some doubt for 2527
   }
   if (!points?.length) return null;
   const exact = points.find((p) => near(p[0], kg) && near(p[1], price));
