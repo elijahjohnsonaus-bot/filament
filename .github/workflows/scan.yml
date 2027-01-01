@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p out
           if git fetch -q --depth=1 origin data; then
-            for f in prices.json state.json; do git show "FETCH_HEAD:$f" > "out/$f" || rm -f "out/$f"; done
+            for f in prices.json state.json postage.json; do git show "FETCH_HEAD:$f" > "out/$f" || rm -f "out/$f"; done
           fi
       - run: node scan.mjs --dir out ${{ inputs.force && '--force' || '' }}
       - name: Publish
@@ -47,7 +47,7 @@ jobs:
           git init -q -b data
           git config user.name filaoz-bot
           git config user.email filaoz-bot@users.noreply.github.com
-          git add prices.json state.json
+          git add prices.json state.json postage.json
           git commit -qm "Prices $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" data
         env:

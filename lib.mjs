@@ -39,11 +39,11 @@ export const getJson = async (url, opt) => JSON.parse(await getText(url, opt));
 // ---------------------------------------------------------------- what counts as filament
 
 const ALWAYS_REJECT =
-  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|drying|dry ?box|polydryer|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?|sampler|dust shoe|chargers?|batter(?:y|ies)|heaters?|filadryer|cleaner|cleaning|spindle|pellets?|granules?|masterbatch|regrind|silica|desiccant|connector|splicer|t-?shirt|sticker)\b/i;
+  /\b(printers?|nozzles?|hotends?|extruders?|dryers?|drying|dry ?box|polydryer|resins?|gift ?cards?|build ?plates?|enclosures?|lasers?|engravers?|scanners?|surcharge|swatch|swatches|modules?|antenna|sample set|glands?|adhesives?|winders?|spoolers?|speed loader|buffer|hardware kit|assembly kit|spool for|samples?|sampler|dust shoe|chargers?|batter(?:y|ies)|heaters?|filadryer|cleaner|cleaning|spindle|pellets?|granules?|masterbatch|regrind|silica|desiccant|connector|splicer|t-?shirt|sticker|print sheets?|powder-coated|G10)\b/i;
 const SOFT_REJECT =
   /\b(spare|replacement|belts?|fans?|sensors?|cameras?|scrapers?|tweezers?|glue|spool holders?|ptfe|tubes?|cutters?|deburr|storage|bags?|labels?|lithophane|combo|pen|adapter|thermometer|hygrometer)\b/i;
-const MATERIAL_STRONG = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
-const MATERIAL_WORDS = /\b(PLA|PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
+const MATERIAL_STRONG = /\b((?:r|LW-?|HS-?|HT-?)?PLA|r?PETG|PCTG|ABS|ASA|TPU|PVA|HIPS|nylon)\b/i;
+const MATERIAL_WORDS = /\b((?:r|LW-?|HS-?|HT-?)?PLA|r?PETG|PCTG|ABS|ASA|TPU|PA6?|PA12|PAHT|nylon|PC|PVA|HIPS|PET|PP|PPS|PEEK|PEI)\b/i;
 
 // Part-filled spools, lucky dips, trade minimums and region-locked variants give wrong or unbuyable numbers.
 export const NOT_BUYABLE =
@@ -80,7 +80,7 @@ const WEIGHT_RES = {
 };
 
 export function parseWeight(texts, grams, defaultKg) {
-  const t = texts.filter(Boolean).join(' | ').replace(/,/g, '')
+  const t = texts.filter(Boolean).join(' | ').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/,/g, ' ')
     .replace(/\b(two|three|four|five|six|eight|ten|twelve|twin|triple)(?=[\s-]+(?:pack|rolls?|spools?)\b)/gi, (w) => WORDS[w.toLowerCase()]);
   let unit = null;
   let count = 1;
@@ -108,6 +108,7 @@ export function parseWeight(texts, grams, defaultKg) {
       tc.match(/\b(\d+)\s*(?:x|×)\s*(?:rolls?|spools?)/i) ||
       tc.match(/\bx\s?(\d{1,2})\s*(?:$|\|)/i);
     if (c && +c[1] > 1 && +c[1] <= 100) count = +c[1];
+    else if (/\bCMYK\b.*\b(?:bundle|pack|set)\b/i.test(t)) count = 4; // cyan, magenta, yellow and white
   }
 
   let est = false;
@@ -138,7 +139,7 @@ const NET_RES = [new RegExp(`\\bnet\\s+(?:filament\\s+)?(?:weight|wt)\\b[^0-9]{0
 const USUAL = [0.2, 0.25, 0.45, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 1, 1.1, 2, 2.5, 3, 4, 4.5, 5, 8, 10];
 export function statedKg(html, grams = 0) {
   const t = String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').replace(/\b(?:empty|gross|shipping|packaged?|total)\s+(?:\w+\s+){0,2}(?:weight|wt)\b(?:(?!\bnet\b)[^0-9]){0,24}\d+(?:\.\d+)?\s*(?:kgs?|g|grams?)\b/gi, ' ');
-  const ok = (kg) => kg >= 0.2 && kg <= 10 && !(grams && Math.abs(kg * 1000 - grams) < 30 && !USUAL.includes(kg));
+  const ok = (kg) => kg >= 0.2 && kg <= 10 && (USUAL.includes(kg) || (grams ? Math.abs(kg * 1000 - grams) >= 30 : kg < 1.2));
   for (const re of NET_RES) {
     const found = [...new Set([...t.matchAll(re)].map((m) => round2(toKg(m[1], m[2]) * 1000) / 1000).filter(ok))];
     if (found.length === 1) return found[0];
@@ -155,14 +156,14 @@ export const sellsByTheKilo = (brand, base, finish) => KILO_BRANDS.has(brand) &&
 // ---------------------------------------------------------------- material, finish, diameter, brand
 
 export function baseMaterial(text) {
-  if (/\bsupport\s+(?:for|material|filament)\b|\bbreakaway\b/i.test(text)) return 'Support';
+  if (/\b(?:poly)?support\s+(?:for|material|filament)\b|\bbreakaway\b/i.test(text)) return 'Support';
   if (/\bPCTG\b/i.test(text)) return 'PCTG';
   if (/\br?PETG\b/i.test(text)) return 'PETG';
   if (/\bASA\b/i.test(text)) return 'ASA';
   if (/\bABS\b/i.test(text)) return 'ABS';
   if (/\bTPU\d*[A-Z]?\b|\bTPE\b|\bPEBA\b/i.test(text) || (/\bflex(?:ible)?\b/i.test(text) && !/\bPLA\b/i.test(text))) return 'TPU';
-  if (/\b(?:PA|PPA)\d*\b|nylon|PAHT/i.test(text)) return 'Nylon';
-  if (/\bPC\b|polycarbonate/i.test(text)) return 'PC';
+  if (/\b(?:PA|PPA)\d*(?:CF|GF)?\b|nylon|PAHT/i.test(text)) return 'Nylon';
+  if (/\bPC(?:CF|GF)?\b|polycarbonate/i.test(text)) return 'PC';
   if (/\bPVA\b/i.test(text)) return 'PVA';
   if (/\bHIPS\b/i.test(text)) return 'HIPS';
   if (/\bPET\b/i.test(text)) return 'PET';
@@ -175,7 +176,7 @@ const FINISH = [
   ['Matte', /\bmatte?\b/i],
   ['PLA+', /\bPLA\s?(?:\+|plus\b|pro\b)/i],
   ['High speed', /high[- ]speed|\bHS\b|\bHF\b|\brapid(?:o)?\b|snapspeed|hyper\b|polysonic/i],
-  ['Carbon fibre', /\b[a-z]?CF\d*\b|\bcarbon\b/i],
+  ['Carbon fibre', /\b(?:[a-z]?|P[AC]\d*)CF\d*\b|\bcarbon\b/i],
   ['Glass fibre', /\bGF\d*\b|glass fib/i],
   ['Multicolour', /rainbow|multi-?colou?r|gradient|dual[- ](?:colou?r|silk|matte)|tri(?:ple)?[- ](?:colou?r|silk|matte)|two-tone|\bmagic\b|\bchroma\b|nebula/i],
   ['Glow', /\bglow|luminous|noctilucent/i],
@@ -185,7 +186,7 @@ const FINISH = [
   ['Sparkle', /sparkle|galaxy|glitter|twinkl|starlight|stardust|celestial/i],
   ['Translucent', /\bclear\b|transparent|translucent|crystal/i],
   ['Lightweight', /\bLW\b|\baero\b|light ?weight|foaming/i],
-  ['High temp', /\bHT\b|high[- ]temp/i],
+  ['High temp', /\bHT(?:-?PLA)?\b|high[- ]temp/i],
   ['Tough', /\btough\b/i],
   ['Recycled', /recycled|\brPLA\b|\brPETG\b/i],
 ];
@@ -210,7 +211,7 @@ const BRANDS = [
   ['BIQU', /\bbiqu\b/i], ['Filaform', /\bfilaform\b/i], ['X3D', /\bx3d\b/i], ['Siddament', /\bsiddament\b/i], ['DREMC', /\bdremc\b/i], ['Overture', /\boverture\b/i], ['CC3D', /\bcc3d\b/i],
   ['UP Fila', /\bup fila\b|\btiertime\b/i], ['Spidermaker', /\bspidermaker\b/i], ['Phaser3D', /\bphaser ?3d\b/i], ['Inslogic', /\binslogic\b/i], ['Slic3D', /\bslic3d\b/i], ['Toksen', /\btoksen\b/i],
   ['Fashion3D', /\bfashion3d\b/i], ['FilamentHub', /\bfilamenthub\b/i], ['Rising Sun', /\brising sun\b/i], ['LDO', /\bLDO\b/], ['Ambrosia', /\bambrosia\b/i], ['Cookiecad', /\bcookiecad\b/i], ['BASF', /\bbasf\b|\bultrafuse\b/i], ['Taulman', /\btaulman\b/i], ['igus', /\bigus\b/i],
-  ['CNTRL P', /\bcntrl ?p\b/i], ['AMOLEN', /\bamolen\b/i], ['ERYONE', /\beryone\b/i], ['TINMORRY', /\btinmorry\b/i], ['ZIRO', /\bziro\b/i], ['Voxelab', /\bvoxelab\b/i], ['iSANMATE', /\bisanmate\b/i], ['TECBEARS', /\btecbears\b/i], ['HATCHBOX', /\bhatchbox\b/i],
+  ['CNTRL P', /\bcntrl ?p\b/i], ['Kexcelled', /\bkexcelled\b/i], ['AMOLEN', /\bamolen\b/i], ['ERYONE', /\beryone\b/i], ['TINMORRY', /\btinmorry\b/i], ['ZIRO', /\bziro\b/i], ['Voxelab', /\bvoxelab\b/i], ['iSANMATE', /\bisanmate\b/i], ['TECBEARS', /\btecbears\b/i], ['HATCHBOX', /\bhatchbox\b/i],
   ['Sovol', /\bsovol\b/i], ['R3D', /\br3d\b/i], ['GIANTARM', /\bgiantarm\b/i], ['Filament Works', /\bfilament works\b/i], ['Aurarum', /\baurarum\b/i], ['FormFutura', /\bformfutura\b/i], ['Fillamentum', /\bfillamentum\b/i], ['colorFabb', /\bcolorfabb\b/i], ['Tronxy', /\btronxy\b/i],
 ];
 export function brandOf(title, vendor = '', fallback = '') {
@@ -275,7 +276,7 @@ export function cleanTitle(raw) {
     .replace(/\(\s*(?:refill|(?:with )?spool)[^)]*\)|\bwith(?: bambu reusable)? spool\b/gi, ' ')
     .replace(/\bEOL\b|\bRFID\b|\bx\s?\d{1,2}$|\bdeals?\b|\bre-filament\b|\bpackage\b/gi, ' ')
     .replace(/\(\s*\$[\d.]+\s*\/?\s*(?:roll|kg|spool)?\s*\)|\$\s?[\d.]+\s*\/\s*(?:roll|kg|spool)\b/gi, ' ')
-    .replace(/\b(?:smooth printing|free (?:post(?:age)?|shipping)|fast (?:post(?:age)?|shipping|dispatch)|(?:au|aus|aussie|australian|local) (?:stock|seller)|consumables?|for artistic projects(?: au)?|(?:no[- ])?tangle(?:[- ]free)?|neat(?:ly)?(?: w(?:ou|i)nd(?:ing)?)?|spool-free|vacuum(?:[- ](?:sealed|packed))?|(?:high|premium|top|best) quality|best (?:seller|price)|bundle spools?)\b/gi, ' ')
+    .replace(/\b(?:smooth printing|free (?:post(?:age)?|shipping)|fast (?:post(?:age)?|shipping|dispatch)|(?:au|aus|aussie|australian|local) (?:stock|seller)|consumables?|for artistic projects(?: au)?|(?:no[- ])?tangle(?:[- ]free)?|neat(?:ly)?(?: w(?:ou|i)nd(?:ing)?)?|spool-free|vacuum(?:[- ](?:sealed|packed))?|(?:high|premium|top|best) quality|best (?:seller|price)|bundle spools?|bulk pack)\b/gi, ' ')
     .replace(/[（(][^()（）]*(?:,[^()（）]*){2,}[)）]/g, ' ')
     .replace(/\b\d+\s*[-–]\s*\d+\s*kgs?\b/gi, ' ')
     .replace(/\b3D\s+(?=filament)/gi, ' ')
@@ -293,7 +294,7 @@ export function cleanTitle(raw) {
     .replace(/\s+([,)])/g, '$1')
     .replace(/\s*[-–|,/&]\s*(?=[-–|,/&]|$)/g, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/^[\s\-–|,/&]+|[\s\-–|,/&(]+$/g, '')
+    .replace(/^[\s\-–—|,/&]+|[\s\-–—×|,/&(]+$/g, '')
     .replace(/^([^(]*)\)$/, '$1')
     .replace(/(?<=\S)(?:[\s,]+(?:spool|roll|two|three|four|five|six|eight|ten|twelve|3d|for(?:\s+(?:3d\s+)?printing)?))+$/i, '')
     .replace('FilamentWorks', 'Filament Works')
@@ -305,7 +306,7 @@ export function cleanTitle(raw) {
 // into the product line ("Matte PLA V2") and the colour ("Deep Violet") so colours share one card.
 const LINE_WORD = new RegExp(
   '^(?:' + [
-    'r?pla', 'hs-?pla', 'r?petg', 'pctg', 'abs', 'asa', 'tpu\\d*[a-z]?', 'tpe', 'pa\\d*', 'ppa', 'paht', 'e?pa', 'nylon', 'pc', 'pva', 'hips', 'pet', 'pp', 'peba', 'pvb', 'polycarbonate', 'polypropylene',
+    '(?:r|hs-?|ht-?|lw-?)?pla', 'r?petg', 'pctg', 'abs', 'asa', 'tpu\\d*[a-z]?', 'tpe', 'pa\\d*', 'ppa', 'paht', 'e?pa', 'nylon', 'pc', 'pva', 'hips', 'pet', 'pp', 'peba', 'pvb', 'polycarbonate', 'polypropylene',
     'silk', 'matte?', 'plus', 'pro', 'basic', 'standard', 'classic', 'high', 'speed', 'hs', 'hf', 'hyper', 'rapido?', 'cf\\d*', 'gf\\d*', 'rcf\\d*', 'carbon', 'fib(?:er|re)', 'glass', 'glow', 'luminous', 'wood', 'marble',
     'metal(?:lic)?', 'sparkle', 'glitter', 'twinkl\\w*', 'translucent', 'transparent', 'clear', 'crystal', 'lw', 'lightweight', 'weight', 'aero', 'foaming', 'super(?:-\\w+)?', 'tough', 'snapspeed', 'package', 'strong', 'ht', 'temp', 'temperature', 'heat', 'resistant', 'reusable', 'starter', 'new', 'special',
     'recycled', 'eco', 'economy', 'premium', 'original', 'rainbow', 'gradient', 'multi\\w*', 'dual\\w*', 'tri', 'triple', 'tri-?colou?r', 'quad', 'colou?rs?', 'mixed', 'opaque', 'composite', 'filled', '\\w+-filled', 'conductive', 'flex\\w*',
@@ -313,7 +314,7 @@ const LINE_WORD = new RegExp(
     'x\\d+', '\\d+x', '\\d{2}[ad]', 'two', 'three', 'four', 'five', 'six', 'eight', 'ten', 'twelve', 'twin', 'for', 'and', 'the', 'of', 'in', 'by', 'from', 'to', 'most', 'fdm', 'australian', 'made', 'cntrl', 'p', 'meltmiser', 'reprap', 'low', 'warp', 'static',
     'dissipative', 'esd', 'impact', 'modified', 'flame', 'retardant', 'printing', 'printer', 'ordinary', 'neat', 'winding', 'fast', 'bulk', 'large', 'x{1,2}l', 'roll', 'value', 'economy', 'ender', 'cr', 'ld', 'up', 'fila', 'lab', 'strength', 'soleyin', 'ultra', 'works', 'filaments?',
   ].join('|') + ')$', 'i');
-const BRAND_WORD = /^(?:bambu(?:lab)?|creality|sunlu|esun|polymaker|polyterra|polylite|panchroma|polysonic|polymax|polyflex|fiberon|elegoo|jayo|anycubic|flashforge|kingroon|geeetech|qidi|snapmaker|prusa(?:ment)?|ultimaker|makerbot|3dxtech|biqu|filaform|x3d|siddament|dremc|overture|cc3d|tiertime|spidermaker|phaser3d|inslogic|slic3d|toksen|jamg|he|buddy3d|filamenthub|fashion3d|extruded)$/i;
+const BRAND_WORD = /^(?:bambu(?:lab)?|creality|sunlu|esun|polymaker|poly(?:terra|lite|sonic|max|flex|wood|smooth|cast|support|mide|dissolve)|panchroma|fiberon|elegoo|jayo|anycubic|flashforge|kingroon|geeetech|qidi|snapmaker|prusa(?:ment)?|ultimaker|makerbot|3dxtech|biqu|filaform|x3d|siddament|dremc|overture|cc3d|tiertime|spidermaker|phaser3d|inslogic|slic3d|toksen|jamg|he|buddy3d|filamenthub|fashion3d|extruded)$/i;
 const isLineToken = (tok) => {
   const w = tok.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}+]+$/gu, '').replace(/\+$/, '');
   if (!w) return true;
@@ -339,6 +340,7 @@ export function splitLine(cleaned, base) {
   }
   let colour = col.join(' ').replace(/[()\[\]|]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–,/&]+|[\s\-–,/&]+$/g, '').trim();
   let line = keep.filter((x) => !/^[-–|,/&()]+$/.test(x)).join(' ').replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if ((line.match(/\(/g) || []).length !== (line.match(/\)/g) || []).length) line = line.replace(/[()]/g, ''); // half of a pair went with the colour
   if (!colour) {
     const m = cleaned.match(/\b(clear|transparent|translucent|natural|rainbow|galaxy)\b/i);
     colour = m ? m[1] : '';
@@ -368,7 +370,7 @@ export function normaliseProduct(store, p) {
   const looksFilament =
     typedFilament || /filament/i.test(tags) || /filament/i.test(rawTitle) || MATERIAL_STRONG.test(title) ||
     (MATERIAL_WORDS.test(title) && /(1\.75|2\.85|\d\s?kg|\bspool|\broll|-(CF|GF)\b)/i.test(title)) ||
-    /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(-\w+)*\b/i.test(title);
+    /^(PC|PA\d*|PET|PPS|PAHT|PC-\w+)(?:CF|GF)?(-\w+)*\b/i.test(title);
   if (!looksFilament) return [];
   // A bare spool (no material, no weight) is hardware, not filament.
   if (/\bspools?\b/i.test(title) && !MATERIAL_STRONG.test(title) && !/\d\s?kg/i.test(title)) return [];
@@ -379,6 +381,7 @@ export function normaliseProduct(store, p) {
   const titleBase = baseMaterial(title);
   const fx = store.fx || 1;
   let stated = null;
+  const least = Math.min(20, +(String(p.body_html || '').replace(/<[^>]+>/g, ' ').match(/\bminimum order(?: quantity)?\s*(?:is|of|:)?\s*(\d+)\s*(?:rolls?|spools?)\b/i)?.[1] || 1)); // a store that won't sell one
   const several = new Set((rawTitle.match(/\b(?:PLA|PETG|ABS|ASA|TPU|PCTG)\b/gi) || []).map((x) => x.toUpperCase())).size > 1;
   const out = [];
   for (const v of p.variants || []) {
@@ -413,7 +416,7 @@ export function normaliseProduct(store, p) {
       }
     }
 
-    let w = parseWeight([vt, rawTitle, v.sku], v.grams, store.defaultKg);
+    let w = parseWeight([vt, rawTitle, / \+ /.test(v.sku) ? '' : v.sku], v.grams, store.defaultKg); // a stock code with plusses lists what's in a kit
     if (w.est || !w.kg) {
       const unit = (stated ??= [statedKg(p.body_html, v.grams)])[0];
       const n = parseWeight([vt, rawTitle].map((x) => `${x} 1kg each`), 0).kg || 1; // how many rolls the name mentions
@@ -452,8 +455,9 @@ export function normaliseProduct(store, p) {
     for (const [f, re] of [['Matte', /^matte?\s+(?=\S)/i], ['Silk', /^silk\s+(?=\S)/i], ['Translucent', /^(?:translucent|transparent)\s+(?=\S)/i], ['Sparkle', /^sparkle\s+(?=\S)/i]]) if (finish.includes(f)) colour = colour.replace(re, '');
     const row = makeRow({
       store, title: withBrand(name, brand), rest: rest.map((x) => cleanOption(x)).filter(Boolean), colour, base,
-      finish, d, kg: w.kg, est: w.est, price,
-      was: cmp && cmp > price ? cmp : null,
+      finish, d, kg: least > 1 && w.kg ? round2(w.kg * least) : w.kg, est: w.est, price: price * least,
+      was: cmp && cmp > price ? cmp * least : null,
+      note: least > 1 ? `Buy ${least}+ rolls` : '',
       avail: Boolean(v.available),
       refill,
       url: v.url || `${store.base}/products/${p.handle}?variant=${v.id}`,
