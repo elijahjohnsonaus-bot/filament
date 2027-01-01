@@ -1,43 +1,38 @@
-import { readFile } from 'node:fs/promises';
 const UA = 'FilaOz/1.0 (personal price comparison; +https://github.com/elijahjohnsonaus-bot/filament)';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(u, extra = {}) {
-  let res; const hops = [];
-  for (let i = 0; i < 6; i++) {
-    res = await fetch(u, { redirect: 'manual', headers: { 'user-agent': UA, accept: 'text/html,application/json;q=0.9,*/*;q=0.8', 'accept-language': 'en-AU,en;q=0.8', cookie: 'localization=AU; cart_currency=AUD', ...extra }, signal: AbortSignal.timeout(20000) });
-    const loc = res.headers.get('location');
-    if (res.status >= 300 && res.status < 400 && loc) { u = new URL(loc, u).href; hops.push(u); continue; }
-    break;
-  }
-  return { status: res.status, url: u, hops, body: await res.text(), h: res.headers };
+  const res = await fetch(u, { headers: { 'user-agent': UA, accept: 'text/html,application/json;q=0.9,*/*;q=0.8', 'accept-language': 'en-AU,en;q=0.8', cookie: 'localization=AU; cart_currency=AUD', ...extra }, signal: AbortSignal.timeout(25000) });
+  const body = await res.text(); await wait(500); return { status: res.status, url: res.url, body, h: res.headers };
 }
-const ds = (await readFile(new URL('./domains.txt', import.meta.url), 'utf8')).split('\n').map((s) => s.trim()).filter(Boolean);
-async function one(d) {
-  const out = [];
-  try {
-    const r = await get('https://' + d + '/');
-    const b = r.body;
-    const plat = [[/cdn\.shopify\.com|Shopify\.shop/i, 'shopify'], [/wp-content\/plugins\/woocommerce|woocommerce/i, 'woo'], [/bigcommerce/i, 'bigcommerce'], [/neto(?:cdn|\.com\.au)|maropost/i, 'neto'], [/Magento|mage\/|static\/version/i, 'magento'], [/squarespace/i, 'squarespace'], [/wixstatic/i, 'wix'], [/prestashop/i, 'prestashop'], [/opencart|catalog\/view/i, 'opencart'], [/ecwid/i, 'ecwid']].filter(([re]) => re.test(b)).map((x) => x[1]).join(',');
-    const txt = b.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    const abn = (txt.match(/A\.?B\.?N\.?[:\s]*([\d ]{11,16})/i) || [])[1]?.trim();
-    const pty = (txt.match(/[A-Z][\w&.' ]{2,40} Pty\.? Ltd/i) || [])[0];
-    const title = (b.match(/<title[^>]*>([^<]*)/i) || [])[1]?.replace(/\s+/g, ' ').trim().slice(0, 80);
-    out.push(`${d} | ${r.status} | ${new URL(r.url).host} | ${plat || '?'} | ${/Just a moment|captcha-delivery|Access Denied/i.test(b) && r.status >= 400 ? 'CHALLENGE ' : ''}${title} | ABN=${abn || '-'} | ${pty || '-'}`);
-    const base = new URL(r.url).origin;
-    if (/shopify/.test(plat)) {
-      const c = await get(base + '/cart.js?country=AU'); let cur = ''; try { cur = JSON.parse(c.body).currency; } catch {}
-      let cols = '';
-      try { const all = []; for (let p = 1; p < 6; p++) { const j = JSON.parse((await get(base + '/collections.json?limit=250&page=' + p)).body).collections; all.push(...j); if (j.length < 250) break; } cols = all.filter((x) => /filament|(^|-)pla(-|$)|petg/i.test(x.handle)).sort((a, z) => z.products_count - a.products_count).slice(0, 9).map((x) => x.handle + ':' + x.products_count).join(' '); } catch (e) { cols = 'collections err'; }
-      let n = ''; try { const j = JSON.parse((await get(base + '/products.json?limit=250&country=AU')).body).products; n = j.length + ' on p1, filament ' + j.filter((p) => /filament/i.test(p.product_type + ' ' + p.title + ' ' + (p.tags || []))).length; } catch (e) { n = 'products err'; }
-      out.push(`      SHOPIFY cur=${cur} products=${n} | ${cols}`);
-    }
-    if (/woo/.test(plat)) {
-      const w = await get(base + '/wp-json/wc/store/v1/products?search=pla&per_page=5'); let s = '';
-      try { const j = JSON.parse(w.body); s = j.length + ' ' + j.slice(0, 3).map((p) => p.name + ' $' + p.prices?.price + ' ' + p.prices?.currency_code + ' ' + p.type + ' stock=' + p.is_in_stock).join(' ; ') + ' total=' + w.h.get('x-wp-total'); } catch { s = 'not json ' + w.body.slice(0, 80).replace(/\s+/g, ' '); }
-      out.push(`      WOO ${w.status} ${s}`);
-    }
-  } catch (e) { out.push(`${d} | ERR ${e.cause?.code || e.message}`); }
-  console.log(out.join('\n'));
-}
-console.log('######## DOMAINS');
-for (let i = 0; i < ds.length; i += 6) await Promise.all(ds.slice(i, i + 6).map(one));
+const cut = (s, n) => { s = String(s); return s.length > n ? s.slice(0, n) + `…(+${s.length - n})` : s; };
+const text = (b) => b.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+const ld = (b) => [...b.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+const safe = async (n, f) => { console.log('######## ' + n); try { await f(); } catch (e) { console.log('ERR', e.message, e.cause?.code || ''); } };
+await safe('FILAMENT AUSTRALIA', async () => {
+  for (const u of ['/', '/pla/', '/pla/bondi-blue/', '/robots.txt', '/sitemap.xml']) { const r = await get('https://www.filamentaustralia.com.au' + u); console.log('--', u, r.status, r.body.length, u.includes('.') ? cut(r.body, 1500) : cut(text(r.body), 900)); for (const x of ld(r.body)) if (/Product|Offer/.test(x)) console.log('LD', cut(x.replace(/\s+/g, ' '), 1200)); }
+});
+await safe('AUSSIE FUSION', async () => { for (const u of ['/', '/filaments']) { const r = await get('https://filamentfactory.com.au' + u); console.log('--', u, r.status, cut(r.body, 1800)); } });
+await safe('3D PRINTER GEAR', async () => {
+  const r = await get('https://www.3dprintergear.com.au/filament/shop-by-category/pla/');
+  const i = r.body.search(/itemprop="?price|class="[^"]*thumbnail/i);
+  console.log(r.status, r.body.length, 'idx', i, cut(r.body.slice(Math.max(0, i - 300), i + 3600), 3900));
+  console.log('robots', cut((await get('https://www.3dprintergear.com.au/robots.txt')).body, 900));
+  console.log('pages', [...new Set([...r.body.matchAll(/href="([^"]*pgnum=\d+[^"]*)"/g)].map((m) => m[1]))].slice(0, 6).join(' '), 'count text', (text(r.body).match(/.{40}(?:results|products).{40}/i) || [''])[0]);
+});
+await safe('WAREHOUSE VET', async () => { for (const u of ['/pages/about', '/pages/contact', '/policies/terms-of-service', '/']) { const t = text((await get('https://www.filamentwarehouse.com.au' + u)).body); console.log('--', u, cut((t.match(/.{0,300}(?:ABN|Pty|Melbourne|Sydney|Brisbane|Perth|Adelaide|warehouse located|based in|family|owned).{0,500}/i) || [''])[0], 900)); } });
+await safe('HUB VET', async () => { const t = text((await get('https://www.filamenthub.com.au/pages/about-us')).body); console.log(cut(t.slice(Math.max(0, t.search(/about/i))), 1500)); });
+await safe('SUPERSTORE VET', async () => { for (const u of ['/pages/contact-us', '/pages/about-us', '/policies/shipping-policy']) { const t = text((await get('https://3dprintersuperstore.com.au' + u)).body); console.log('--', u, cut((t.match(/.{0,200}(?:VIC|Victoria|NSW|QLD|showroom|warehouse|drop).{0,500}/i) || [''])[0], 800)); } });
+await safe('CUBIC VET', async () => { for (const u of ['/pages/contact-us', '/pages/about-us', '/pages/about']) { const t = text((await get('https://cubictech.com.au' + u)).body); console.log('--', u, cut((t.match(/.{0,200}(?:VIC|Victoria|NSW|QLD|showroom|eSUN|distributor).{0,500}/i) || [''])[0], 800)); } });
+await safe('IMAGINABLES GST', async () => { const t = text((await get('https://imaginables.com.au/collections/filaments')).body); console.log([...t.matchAll(/.{80}(?:GST|excl|incl).{80}/gi)].slice(0, 6).map((m) => m[0]).join('\n')); const j = JSON.parse((await get('https://imaginables.com.au/cart.js')).body); console.log(JSON.stringify(j).slice(0, 300)); });
+await safe('ERYONE VARIANTS', async () => { const j = JSON.parse((await get('https://eryone3d.com/products.json?limit=250&country=AU')).body).products; const seg = {}; for (const p of j) for (const v of p.variants) { const s = v.title.split('/')[0].trim(); if (/^(?:[A-Z]{2}|.*ONLY.*|.*ware.*|.*ship.*)/.test(s)) seg[s] = (seg[s] || 0) + 1; } console.log(cut(JSON.stringify(seg), 1500)); const t = text((await get('https://eryone3d.com/policies/shipping-policy')).body); console.log([...t.matchAll(/.{100}Australia(?! \().{200}/g)].slice(0, 5).map((m) => m[0]).join('\n')); });
+await safe('JB HI-FI', async () => {
+  const s = await get('https://www.jbhifi.com.au/sitemap.xml'); const l = [...s.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]); console.log(s.status, l.length, l.slice(0, 12).join(' '));
+  const c = await get('https://www.jbhifi.com.au/collections/computers-tablets/3d-printing-filaments'); console.log('col', c.status, c.url, c.body.length);
+  for (const u of ['https://www.jbhifi.com.au/collections/computers-tablets/3d-printers', 'https://www.jbhifi.com.au/collections/bambu-lab-3d-printer-filaments_3ningtsuu4iyxg6zxdpbjj']) { const r = await get(u); console.log(u, r.status, r.body.length, [...new Set([...r.body.matchAll(/\/products\/([a-z0-9-]+)/g)].map((m) => m[1]))].slice(0, 30).join(' ')); }
+});
+await safe('UMART', async () => { const r = await get('https://www.umart.com.au/'); console.log([...new Set([...r.body.matchAll(/href="([^"]*3d-?print[^"]*)"/gi)].map((m) => m[1]))].join(' ')); });
+await safe('3DPS WOO', async () => { const r = await get('https://3dprinting.com.au/wp-json/wc/store/v1/products?search=filament&per_page=50'); const j = JSON.parse(r.body); console.log(j.length, r.h.get('x-wp-total'), j.map((p) => `${p.name} $${p.prices.price / 100} ${p.is_in_stock}`).join(' ;; ').slice(0, 2500)); });
+await safe('TINMORRY', async () => { const r = await get('https://tinmorry.com/products/petg-eco/'); console.log(r.status, [...new Set([...r.body.matchAll(/https?:\/\/[a-z0-9.-]*(?:amazon|shop|store)[a-z0-9.\/-]*/gi)].map((m) => m[0]))].slice(0, 12).join(' ')); });
+await safe('GEEETECH SHIP', async () => { const t = text((await get('https://www.geeetech.com/policies/shipping-policy')).body); const i = t.indexOf('Shipment Geeetech'); console.log(cut(t.slice(i, i + 2600), 2600)); });
+await safe('KINGROON AU', async () => { const j = JSON.parse((await get('https://kingroon.com/products.json?limit=250&country=AU')).body).products; const seg = {}; for (const p of j) for (const v of p.variants) { const m = v.title.match(/(?:^|\/)\s*([^\/]*\b(?:AU|Australia)\b[^\/]*)/i); if (m) seg[m[1].trim()] = (seg[m[1].trim()] || 0) + 1; } console.log(JSON.stringify(seg)); });
 console.log('######## END');
