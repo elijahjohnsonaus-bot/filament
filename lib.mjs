@@ -16,6 +16,9 @@ const NOT_BUYABLE = /discontinued|\b(?:EU|US|UK|USA|CA|NZ)\s*(?:only|warehouse)\
 // the filament, so drop them before the reject checks. A real printer title still says "printer".
 const PRINTER_PHRASE = /\b(?:for\s+)?(?:fdm\s+)?(?:3d\s+)?printers?\s+(?=filament\b)|\bfor\s+(?:fdm\s+)?(?:3d\s+)?printers?\b/gi;
 
+const REGION_SEG =
+  /^(?:ship(?:s|ping)?\s+(?:to|from)\s+)?(us|usa|united states|eu|europe|uk|united kingdom|ca|canada|mx|mexico|jp|japan|de|germany|au|australia)(?:\s+(?:warehouse|stock|only))?$/i;
+
 export function titleLooksFilament(rawTitle) {
   const title = String(rawTitle || '').replace(PRINTER_PHRASE, ' ');
   if (ALWAYS_REJECT.test(title) || SOFT_REJECT.test(title) || NOT_BUYABLE.test(title)) return false;
@@ -134,10 +137,16 @@ export function normaliseProduct(store, p) {
   for (const v of p.variants || []) {
     const price = parseFloat(v.price);
     if (!isFinite(price) || price <= 0) continue;
-    const vt = v.title && v.title !== 'Default Title' ? v.title.replace(/^#/, '') : '';
+    let vt = v.title && v.title !== 'Default Title' ? v.title.replace(/^#/, '') : '';
     if (NOT_BUYABLE.test(`${title} ${vt}`)) continue;
     // Ship-to variants for other regions duplicate the same spool.
     if (/\/\s*(?:Europe|EU|UK|Canada)\s*$/i.test(vt)) continue;
+    // Some brand stores split each spool by warehouse ("US / 1KG / Red", "Ship to Australia / ...").
+    // Keep only the Australian one, and drop the region from the variant name.
+    const segs = vt.split('/').map((x) => x.trim());
+    const regions = segs.map((x) => x.match(REGION_SEG)).filter(Boolean);
+    if (regions.length && !regions.some((m) => /^(?:au|australia)$/i.test(m[1]))) continue;
+    if (regions.length) vt = segs.filter((x) => !REGION_SEG.test(x)).join(' / ');
     const text = `${title} ${vt} ${tags}`;
     const w = parseWeight([vt, title, v.sku], v.grams);
     // Base material comes from the title; tags are unreliable (SainSmart tags PLA as PETG).

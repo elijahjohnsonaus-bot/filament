@@ -317,6 +317,7 @@ function banner() {
   stale.forEach((s) => box.append(el('div', 'banner', s.name + ' prices are ' + ago(s.scannedAt) + ' old.')));
   const unv = DATA.stores.filter((s) => s.unverified);
   if (unv.length) box.append(el('div', 'banner', unv.map((s) => s.name).join(', ') + ' prices are read from the listing pages by an agent, so check the price on the page before you buy.'));
+  DATA.stores.filter((s) => s.ok && s.fx).forEach((s) => box.append(el('div', 'banner', s.name + ' only shows ' + s.currency + ' prices, so they are converted at ' + s.currency + ' 1 = A$' + s.fx.toFixed(2) + '.')));
   const upd = DATA.stores.map((s) => s.name + ' ' + ago(s.scannedAt)).join(' · ');
   $('fxnote').textContent = 'Last checked: ' + upd;
 }
