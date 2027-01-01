@@ -17,7 +17,7 @@ const NOT_BUYABLE = /discontinued|\b(?:EU|US|UK|USA|CA|NZ)\s*(?:only|warehouse)\
 const PRINTER_PHRASE = /\b(?:for\s+)?(?:fdm\s+)?(?:3d\s+)?printers?\s+(?=filament\b)|\bfor\s+(?:fdm\s+)?(?:3d\s+)?printers?\b/gi;
 
 const REGION_SEG =
-  /^(?:ship(?:s|ping)?\s+(?:to|from)\s+)?(us|usa|united states|eu|europe|uk|united kingdom|ca|canada|mx|mexico|jp|japan|de|germany|au|australia)(?:\s+(?:warehouse|stock|only))?$/i;
+  /^(?:ship(?:s|ping)?\s+(?:to|from)\s+)?(us|usa|united states|eu|europe|uk|united kingdom|ca|canada|mx|mexico|jp|japan|de|germany|au|australia)(?:\s+(?:warehouse|stock|only))?(?:\s*\([^)]*\))?$/i;
 
 export function titleLooksFilament(rawTitle) {
   const title = String(rawTitle || '').replace(PRINTER_PHRASE, ' ');
@@ -141,6 +141,7 @@ export function normaliseProduct(store, p) {
     if (!isFinite(price) || price <= 0) continue;
     let vt = v.title && v.title !== 'Default Title' ? v.title.replace(/^#/, '') : '';
     if (NOT_BUYABLE.test(`${title} ${vt}`)) continue;
+    if (ALWAYS_REJECT.test(vt)) continue;
     // Ship-to variants for other regions duplicate the same spool.
     if (/\/\s*(?:Europe|EU|UK|Canada)\s*$/i.test(vt)) continue;
     // Some brand stores split each spool by warehouse ("US / 1KG / Red", "Ship to Australia / ...").
