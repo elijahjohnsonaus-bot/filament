@@ -60,9 +60,9 @@ async function scanStore(store) {
     const groups = groupRows(rows, { [store.key]: store.base });
     const live = groups.length;
     if (!rows.length) throw new Error('no filament found, the store may have changed its site');
-    // A feed that suddenly loses most of its stock is more likely broken than sold out. Believe it after three days.
+    // A price list that suddenly loses half its stock is more likely broken than sold out. Believe it after three days.
     const before = oldGroups.length;
-    if (before >= 12 && live < before * 0.25 && age < 72) throw new Error(`only ${live} products in stock, down from ${before}`);
+    if (before >= 12 && live < before * 0.5 && age < 72) throw new Error(`only ${live} products in stock, down from ${before}`);
     if (!OWN_PAGES.has(store.type) && live) {
       const c = await selfCheck(store, groups, { fx });
       for (const x of c.seen) log(`page check: ${x.verdict}, read ${x.price}, page says ${x.saw.join(' or ') || 'nothing'} | ${x.about}`);

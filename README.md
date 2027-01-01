@@ -23,7 +23,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 ## How the prices stay right
 
 - Every scan opens real product pages at each store. If they don't show what the price list said, that store's new prices are thrown away, the old ones stay up, and the app says so.
-- A store that suddenly loses most of its stock is treated as a broken read, not believed until three days pass.
+- A store that suddenly loses half its stock is treated as a broken read, not believed until three days pass. The old prices stay up meanwhile.
 - A weight the store doesn't state is marked as a guess in the app.
 - Once a week `verify.mjs` opens four products at every store and compares them again. If something is wrong the run shows as failed on the Actions page. To run it now: Actions > check > Run workflow.
 - A store that answers with a robot check is left alone. Nothing here tries to get around one: that goes for Amazon, and for the price trackers that watch it. Siddament asks robots not to read its plain product feed, so it's read through its catalogue for assistants instead (`stores/ucp.mjs`).

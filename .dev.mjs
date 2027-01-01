@@ -1,21 +1,27 @@
+import { execFileSync as run } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { callStore } from './assistant.mjs';
+import { asFeed } from './stores/ucp.mjs';
+import { normaliseProduct } from './lib.mjs';
+const store = JSON.parse(readFileSync('stores.json', 'utf8')).find((s) => s.key === 'siddament');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const base = 'https://siddament.com.au';
-async function walk(label, catalog, max = 30) {
-  let cursor; const ids = new Set(); let n = 0;
-  for (let page = 1; page <= max; page++) {
-    let j; try { j = await callStore(base, 'search_catalog', { catalog: { ...catalog, context: { address_country: 'AU', address_region: 'NSW', currency: 'AUD' }, pagination: { limit: 250, ...(cursor ? { cursor } : {}) } } }); } catch (e) { console.log('PG', label, page, 'ERR', e.message); break; }
-    n += j.products?.length || 0; for (const p of j.products || []) ids.add(p.id);
-    console.log('PG', label, page, j.products?.length, JSON.stringify(j.pagination), JSON.stringify(j.messages || j.warnings || '').slice(0, 200));
-    await wait(1500);
-    cursor = j.pagination?.cursor; if (!cursor || j.pagination?.has_next_page === false || !j.products?.length) break;
+// what does each question add that the others don't?
+const seen = new Set();
+for (const query of [...store.makers.map((m) => 'vendor:' + m), 'filament', 'PLA', 'PETG', '', 'ABS', 'ASA', 'TPU', 'PCTG', 'nylon']) {
+  let cursor, n = 0, fresh = 0, fil = 0;
+  for (let page = 1; page <= 30; page++) {
+    const j = await callStore(store.base, 'search_catalog', { catalog: { ...(query ? { query } : {}), filters: { available: true }, context: { address_country: 'AU', address_region: 'NSW', currency: 'AUD' }, pagination: { limit: 250, ...(cursor ? { cursor } : {}) } } });
+    for (const p of j.products || []) { n++; if (!seen.has(p.id)) { seen.add(p.id); fresh++; const r = normaliseProduct(store, asFeed(p)); if (r.length) fil++; if (r.length && /^(PETG|ABS|ASA|TPU|PCTG|nylon|)$/.test(query)) console.log('NW', query || 'bare', '|', p.title); } }
+    await wait(1500); cursor = j.pagination?.cursor; if (!cursor || j.pagination?.has_next_page === false || !j.products?.length) break;
   }
-  console.log('PT', label, n, 'products', ids.size, 'different'); return ids;
+  console.log('QS', query || 'bare', n, 'products,', fresh, 'new,', fil, 'of them filament');
 }
-const a = await walk('available', { filters: { available: true } });
-const b = await walk('available again', { filters: { available: true } });
-const c = await walk('everything', { filters: {} });
-const d = await walk('everything, no filters key', {});
-const e = await walk('vendor Siddament', { query: 'vendor:Siddament', filters: { available: true } });
-const f = await walk('filament', { query: 'filament', filters: { available: true } });
-console.log('PO', [...a].filter((x) => b.has(x)).length, 'in both of the first two;', [...c].filter((x) => !a.has(x)).length, 'only when everything is asked;', [...e].filter((x) => !a.has(x)).length, 'only by vendor;', [...f].filter((x) => !a.has(x)).length, 'only by the word filament');
+try { console.log(run('node', ['scan.mjs', '--dir', 'out', '--only', 'siddament,creativemonkey', '--no-postage'], { encoding: 'utf8', maxBuffer: 1e8 })); } catch (e) { console.log(e.stdout, e.stderr); }
+const j = JSON.parse(readFileSync('out/prices.json', 'utf8'));
+for (const g of j.groups) if (/by the Box/i.test(g.t)) console.log('BX', JSON.stringify(g));
+console.log('SN', j.groups.filter((g) => g.s === 'siddament').length);
+run('git', ['config', 'user.name', 'scratch']); run('git', ['config', 'user.email', 'scratch@users.noreply.github.com']);
+const blob = run('git', ['hash-object', '-w', 'out/prices.json'], { encoding: 'utf8' }).trim();
+const tree = run('git', ['mktree'], { input: `100644 blob ${blob}\tprices.json\n`, encoding: 'utf8' }).trim();
+const sha = run('git', ['commit-tree', tree, '-m', 'Scratch result'], { encoding: 'utf8' }).trim();
+run('git', ['push', '-qf', 'origin', `${sha}:refs/heads/data-next`]);
