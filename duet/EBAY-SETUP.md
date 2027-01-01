@@ -22,7 +22,7 @@ Hand the browser to him for these. Don't type them for him, and never ask for th
 - copying the two keys into GitHub. The Cert ID works like a password, so it goes from eBay's page straight into
   GitHub's box. Not into a chat, a note or this repo (it's public).
 
-## Part 1: sign up (5 minutes)
+## Part 1: sign up (now)
 
 1. Open https://developer.ebay.com and choose **Join**. This account is separate from a normal eBay login.
 2. Ask which email address and username he wants. Fill those in, then hand over for the password, the agreement, the
@@ -38,7 +38,7 @@ If eBay says no, its email should say how to appeal. Show him the text before an
 If it's still a no, stop there and tell him. Don't try again under another name or email, and don't go back to reading
 eBay with a browser.
 
-## Part 2: the keys (5 minutes, once eBay has said yes)
+## Part 2: the keys (once eBay has said yes)
 
 1. He signs in at https://developer.ebay.com. On the **Application Keys** page, enter `FilaOz` as the application name
    and choose **Create a keyset** under **Production** (not Sandbox).
