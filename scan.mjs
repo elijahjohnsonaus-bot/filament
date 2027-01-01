@@ -19,8 +19,9 @@ import { scanJbHifi } from './stores/jbhifi.mjs';
 import { scanFilamentAustralia } from './stores/filamentaustralia.mjs';
 import { scanUcp } from './stores/ucp.mjs';
 import { scanWoo } from './stores/woo.mjs';
+import { scanSchema } from './stores/schema.mjs';
 
-const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia, woo: scanWoo };
+const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia, woo: scanWoo, schema: scanSchema };
 const OWN_PAGES = new Set(['bambu', 'creality']); // these are read from the product pages themselves
 const KEEP_DAYS = 7; // how long a store's old prices stay up when it can't be read
 const AT_ONCE = 7;

@@ -33,5 +33,6 @@
   { "key": "tinyfab", "name": "TinyFab 3D", "kind": "shop", "place": "Canberra ACT", "brand": "TinyFab", "base": "https://www.tinyfab3d.com.au", "currency": "AUD", "rollKg": 1 },
   { "key": "ozfdm", "name": "OzFDM", "kind": "shop", "place": "Melbourne VIC and Perth WA", "brand": "OzFDM", "base": "https://ozfdm.com.au", "currency": "AUD", "collections": ["filament"] },
   { "key": "creativemonkey", "name": "Creative Monkey", "kind": "shop", "place": "Perth WA", "brand": "Creative Monkey", "base": "https://www.creativemonkey.com.au", "currency": "AUD", "collections": ["all-filaments", "combo"], "rollKg": 1, "dashColour": true, "packs": { "essential-petg-box": 12 } },
+  { "key": "spool3d", "name": "Spool3D", "type": "schema", "kind": "shop", "place": "Canberra ACT", "brand": "Spool3D", "base": "https://spool3d.com.au", "currency": "AUD", "rollKg": 1, "post": { "bands": [[1.1, 13.7]], "about": true } },
   { "key": "inslogic", "name": "Inslogic", "kind": "overseas", "place": "Ships from overseas", "brand": "Inslogic", "base": "https://inslogic3d.com", "currency": "USD" }
 ]
