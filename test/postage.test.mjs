@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SlowDown, callStore } from '../assistant.mjs';
-import { addPostage, askStore, canAsk, cheapest, dueStores, ordersOf, packsFor, postageFor, refreshStore } from '../postage.mjs';
+import { addPostage, canAsk, cheapest, dueStores, ordersOf, packsFor, postageFor, refreshStore } from '../postage.mjs';
 import { asFeed, scanUcp } from '../stores/ucp.mjs';
 
 const quiet = () => {};
@@ -25,8 +25,14 @@ test('four rolls is four singles, two 2 kg packs or one 5 kg pack', () => {
   assert.deepEqual([1, 5].map((kg) => packsFor(kg, 10)), [10, 2]);
 });
 
-// Made-up stores that charge by a rule. Asking has to find that rule out in a handful of questions.
-const learn = async (cards, rule, max) => { let asks = 0; const points = await askStore({ key: 'x' }, cards, { log: quiet, pause: 0, ...(max ? { max } : {}), askOne: async (s, o) => { asks++; return rule(o.kg, o.p); } }); return { asks, points }; };
+// Made-up stores that charge by a rule. Asking has to find that rule out in a handful of questions a day.
+const learn = async (cards, rule) => {
+  const postage = {};
+  let asks = 0;
+  let rounds = 0;
+  do { const before = asks; await refreshStore({ key: 'x' }, cards, postage, { log: quiet, pause: 0, askOne: async (s, o) => { asks++; return rule(o.kg, o.p); } }); rounds++; assert.ok(asks - before <= 5, 'too many questions at once'); } while (!postage.x.done);
+  return { asks, rounds, points: postage.x.points || [] };
+};
 const range = (from, to, step) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => +(from + i * step).toFixed(2));
 
 test('finds out a flat fee with free postage over $99', async () => {
@@ -49,11 +55,10 @@ test('finds out postage that goes by weight', async () => {
 test('always free needs next to no asking, and a store that never answers is left alone', async () => {
   const cards = range(20, 60, 4).map((p) => card(1, p));
   const free = await learn(cards, () => 0);
-  assert.ok(free.asks <= 4);
+  assert.ok(free.asks <= 4, free.asks + ' asks');
   assert.equal(postageFor({}, free.points, 4, 100).cost, 0);
   const silent = await learn(cards, () => null);
-  assert.equal(silent.asks, 6);
-  assert.deepEqual(silent.points, []);
+  assert.deepEqual([silent.asks, silent.rounds, silent.points], [3, 1, []]);
 });
 
 test('published rules, and what to say when nobody knows', () => {
@@ -79,30 +84,47 @@ test('puts the postage for 1, 2, 4 and 10 rolls on a card', () => {
   assert.ok(!('po' in g) && !('pa' in g));
 });
 
-test('asks three stores a scan, the longest ago first, and leaves the rest', () => {
+test('asks three stores a scan: unfinished ones, then month-old ones, then new sizes', () => {
   const now = Date.parse('2027-02-20T00:00:00Z');
-  const stores = [{ key: 'new' }, { key: 'old' }, { key: 'older' }, { key: 'fresh' }, { key: 'size' }, { key: 'failed' }, { key: 'rule', post: { flat: 8 } }, { key: 'bambu', type: 'bambu' }, { key: 'empty' }];
-  const at = (d) => ({ at: new Date(now - d * 864e5).toISOString(), points: [[1, 20, 10]] });
-  const postage = { old: at(40), older: at(50), fresh: at(10), size: at(5), failed: { ...at(60), tried: new Date(now - 864e5).toISOString() } };
+  const ago = (d) => new Date(now - d * 864e5).toISOString();
+  const rec = (at, tried, more = {}) => ({ at: ago(at), tried: ago(tried), points: [[1, 20, 10]], done: true, ...more });
+  const stores = [{ key: 'size' }, { key: 'old' }, { key: 'older' }, { key: 'fresh' }, { key: 'half' }, { key: 'new' }, { key: 'silent' }, { key: 'rule', post: { flat: 8 } }, { key: 'bambu', type: 'bambu' }, { key: 'empty' }];
+  const postage = { old: rec(40, 40), older: rec(50, 50), fresh: rec(10, 10), size: rec(5, 5), half: rec(1, 1, { done: false }), silent: { tried: ago(5), done: true } };
   const cards = (s) => (s.key === 'empty' ? [] : s.key === 'size' ? [card(1, 20), card(3, 60)] : [card(1, 20)]);
-  assert.deepEqual(dueStores(stores, cards, postage, now).map((s) => s.key), ['new', 'older', 'old']);
-  assert.deepEqual(dueStores(stores, cards, postage, now, 9).map((s) => s.key), ['new', 'older', 'old', 'size']);
+  const due = (n) => dueStores(stores, cards, postage, now, n).map((s) => s.key);
+  assert.deepEqual(due(), ['new', 'half', 'older']);
+  assert.deepEqual(due(9), ['new', 'half', 'older', 'old', 'size']);
+  postage.fresh.tried = ago(0.1);
+  assert.deepEqual(due(9), [], 'nobody is asked twice within three hours, however often the scan runs');
   assert.ok(!canAsk({ type: 'jbhifi' }));
 });
 
-test('told to slow down: stops, keeps the old answers, and carries on from there next time', async () => {
+test('told to slow down: stops, and carries on from there next time', async () => {
   const cards = range(20, 60, 4).map((p) => card(1, p));
-  const postage = { x: { at: '2026-11-01T00:00:00.000Z', points: [[1, 20, 7]] } };
+  const postage = {};
   let asks = 0;
-  const askOne = async () => { if (++asks === 3) throw new SlowDown('asked to slow down'); return 10; };
-  await assert.rejects(refreshStore({ key: 'x' }, cards, postage, { askOne, pause: 0, log: quiet }), SlowDown);
-  assert.deepEqual(postage.x.points, [[1, 20, 7]]);
-  assert.equal(postage.x.next.length, 2);
-  await refreshStore({ key: 'x' }, cards, postage, { askOne: async () => 10, pause: 0, log: quiet });
-  assert.equal(postage.x.next, undefined);
-  assert.ok(postage.x.points.every((p) => p[2] === 10));
-  await refreshStore({ key: 'x' }, cards, postage, { askOne: async () => null, pause: 0, log: quiet });
-  assert.ok(postage.x.points.length && postage.x.error && postage.x.tried);
+  const opt = { pause: 0, log: quiet };
+  await assert.rejects(refreshStore({ key: 'x' }, cards, postage, { ...opt, askOne: async () => { if (++asks === 3) throw new SlowDown('asked to slow down'); return 10; } }), SlowDown);
+  assert.deepEqual([postage.x.points.length, postage.x.asks, postage.x.done], [2, 2, undefined]);
+  await refreshStore({ key: 'x' }, cards, postage, { ...opt, askOne: async () => 10 });
+  assert.ok(postage.x.points.length > 2);
+});
+
+test('a monthly refresh keeps the old answers up until the new set is finished', async () => {
+  const cards = range(20, 60, 4).map((p) => card(1, p));
+  const opt = { pause: 0, log: quiet };
+  const old = { at: '2026-11-01T00:00:00.000Z', points: [[1, 20, 7]], asks: 9, done: true };
+  const postage = { x: structuredClone(old) };
+  await refreshStore({ key: 'x' }, cards, postage, { ...opt, max: 2, askOne: async () => 10 });
+  assert.deepEqual([postage.x.points, postage.x.next.points.length], [old.points, 2]);
+  while (postage.x.next) await refreshStore({ key: 'x' }, cards, postage, { ...opt, askOne: async () => 10 });
+  assert.ok(postage.x.done && postage.x.points.length > 2 && postage.x.points.every((p) => p[2] === 10));
+  const gone = { x: { ...structuredClone(old), at: new Date(Date.now() - 40 * 864e5).toISOString() } };
+  await refreshStore({ key: 'x' }, cards, gone, { ...opt, askOne: async () => null });
+  assert.deepEqual([gone.x.points, gone.x.next], [old.points, undefined]);
+  gone.x.at = '2026-01-01T00:00:00.000Z';
+  await refreshStore({ key: 'x' }, cards, gone, { ...opt, askOne: async () => null });
+  assert.deepEqual(gone.x.points, []);
 });
 
 test('talks to the store endpoint: says who is asking, reads the answer, spots refusals', async () => {

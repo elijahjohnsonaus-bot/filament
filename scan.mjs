@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { getJson } from './lib.mjs';
 import { groupRows } from './group.mjs';
+import { SlowDown } from './assistant.mjs';
 import { manualEbay } from './market.mjs';
 import { addPostage, dueStores, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
@@ -89,12 +90,12 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
 const groups = results.flatMap((r) => r.groups).sort((a, b) => a.pk - b.pk);
 if (!groups.length) { console.error('Nothing scanned, leaving the old file alone'); process.exit(1); }
 
-// Postage changes rarely, so each scan only asks a store or two. If that fails, prices still go out.
+// Postage changes rarely, so each scan only asks a few stores a few questions. If that fails, prices still go out.
 const cardsOf = (s) => results.find((r) => r.meta.key === s.key)?.groups || [];
 if (!args.includes('--no-postage')) {
-  try {
-    for (const s of dueStores(stores.filter((x) => results.find((r) => r.meta.key === x.key).meta.ok), cardsOf, postage)) { const r = await refreshStore(s, cardsOf(s), postage); if (r.error) console.log(`${s.key} postage: ${r.error}`); }
-  } catch (e) { console.log(`Postage: stopped, ${e.message}. The rest waits for the next scan.`); }
+  for (const s of dueStores(stores.filter((x) => results.find((r) => r.meta.key === x.key).meta.ok), cardsOf, postage)) {
+    try { await refreshStore(s, cardsOf(s), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
+  }
 }
 for (const s of stores) for (const g of cardsOf(s)) addPostage(s, postage[s.key]?.points, g);
 

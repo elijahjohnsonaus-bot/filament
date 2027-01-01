@@ -7,7 +7,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 ## How the prices get there
 
 1. **Shops and brand stores** (`scan.mjs`, twice a day on GitHub). Reads the price list of every store in `stores.json`, works out material, weight, colour and price per kg, and puts the result on the `data` branch. The app reads it from there.
-2. **Postage to 2527** (`postage.mjs`, part of every scan). Most of these stores run on Shopify, which has an endpoint for shopping assistants. Through it the scan starts a checkout with a few rolls and a postcode, reads the delivery options, and cancels it. Nothing is bought, and no name, email, phone number or street is sent. Answers are kept in `postage.json` on the `data` branch. Each store is asked about once a month, three stores per scan at most, and the scan stops asking as soon as a store says to slow down.
+2. **Postage to 2527** (`postage.mjs`, part of every scan). Most of these stores run on Shopify, which has an endpoint for shopping assistants. Through it the scan starts a checkout with a few rolls and a postcode, reads the delivery options, and cancels it. Nothing is bought, and no name, email, phone number or street is sent. The endpoint is meant for light use, so each scan asks three stores five questions at most, stops as soon as a store says to slow down, and carries on next time. A finished store is left alone for a month. Answers are kept in `postage.json` on the `data` branch.
 3. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
 4. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
 
@@ -17,7 +17,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 - Only some order sizes are asked about. The rest are worked out from those: postage doesn't drop when an order gets heavier, or rise when it gets dearer. When that leaves room for doubt the app says "about", and uses the dearer end.
 - Bambu Lab AU, Creality AU and 3D Printer Gear can't be asked this way. Their own delivery rules are copied into `stores.json` (`post`), and the weekly check looks whether their pages still say the same.
 - JB Hi-Fi, Filament Australia and 3D Printer Gear's multi-roll packs only show postage at the checkout, so the app lists them last and says it isn't known.
-- To ask one store straight away: `node postage.mjs --dir out --only siddament` (after a scan into `out`).
+- A new store starts out as "postage isn't known" and fills in over the next few scans.
 
 ## How the prices stay right
 

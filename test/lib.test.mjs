@@ -105,6 +105,11 @@ test('a "net weight" that is really the gross one is not believed, even when the
   assert.deepEqual([r[0].kg, r[0].e, r[0].pk], [1, 0, 16.99]);
 });
 
+test('a kit is weighed by its name, not by the first item in its stock code', () => {
+  const r = one({ title: 'Up Fila ABS Rainbow 12 Pack', body_html: '2 x Up Fila ABS Black 500 gram 1.75mm', variants: [v('Default Title', 409, { grams: 12000, sku: 'C-21-02-Black (2 x 500 grams) + C-21-01-White (2 x 500 grams)' })] });
+  assert.equal(r[0].kg, 6);
+});
+
 test('a print bed sheet named after a plastic is not filament', () => {
   assert.equal(one({ title: 'Prusa CORE One PA Nylon Powder-coated Print Sheet', variants: [v('Default Title', 83.99)] }).length, 0);
 });

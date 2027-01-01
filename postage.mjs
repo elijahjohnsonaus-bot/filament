@@ -2,10 +2,11 @@
 //
 // Most stores here run on Shopify, which has an endpoint for shopping assistants. Through it we start a checkout
 // with a few rolls and a postcode, read the delivery options and cancel it. Nothing is ever bought, and no name,
-// email, phone number or street is sent. Each store is asked about once a month, three stores per scan at most.
+// email, phone number or street is sent. The endpoint is meant for light use, so a scan asks three stores at most,
+// a handful of questions each, and carries on where it left off next time. Then a store gets a month's rest.
 // Stores that can't be asked use the postage they publish on their delivery page (`post` in stores.json).
 //
-// Usage: node postage.mjs --only key,key [--dir out]     asks those stores now, on top of what's already known
+// Usage: node postage.mjs --only key,key [--dir out]     asks those stores their next few questions now
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { SlowDown, callStore } from './assistant.mjs';
@@ -13,8 +14,10 @@ import { getJson, round2, wait } from './lib.mjs';
 
 const HOME = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', address_locality: 'Albion Park' };
 const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', currency: 'AUD', intent: 'Comparing the delivered price of filament between stores before choosing one' };
-const MAX_ASKS = 16;
-const PAUSE = 3000;
+const STORES_A_SCAN = 3;
+const ASKS_A_SCAN = 5; // per store
+const ASKS_A_MONTH = 16; // per store
+const PAUSE = 4000;
 const CLOSE = 1; // dollars. Near enough to stop asking
 const MONTH = 30;
 
@@ -71,7 +74,7 @@ export const ordersOf = (cards, rolls = ROLLS) => {
   return [...out.values()];
 };
 
-// The order to ask about next: at the weight where the most are still open, its cheapest first, then its dearest,
+// The order to ask about next: at the weight where the most is still open, its cheapest first, then its dearest,
 // then halfway, which finds the price where free postage starts. Null when there's nothing left to learn.
 export function nextAsk(orders, points, asked = new Set()) {
   const open = new Map();
@@ -79,10 +82,12 @@ export function nextAsk(orders, points, asked = new Set()) {
     if (asked.has(o)) continue;
     const [least, most] = limits(points, o.kg, o.p);
     if (most - least <= CLOSE) continue;
-    if (!open.has(o.kg)) open.set(o.kg, []);
-    open.get(o.kg).push(o);
+    if (!open.has(o.kg)) open.set(o.kg, { list: [], score: 0 });
+    const size = open.get(o.kg);
+    size.list.push(o);
+    size.score += postageFor({}, points, o.kg, o.p) ? 1 : 3; // no idea at all counts for more than a rough one
   }
-  const size = [...open.values()].sort((a, b) => b.length - a.length)[0];
+  const size = [...open.values()].sort((a, b) => b.score - a.score)[0]?.list;
   if (!size) return null;
   size.sort((a, b) => a.p - b.p);
   const here = points.filter((p) => near(p[0], size[0].kg));
@@ -90,26 +95,26 @@ export function nextAsk(orders, points, asked = new Set()) {
   return here.some((p) => p[1] > size.at(-1).p) ? size[size.length >> 1] : size.at(-1);
 }
 
-// Answers are [kg, price, postage]. `known` are answers to build on. Single packs come first, they matter most.
-export async function askStore(store, cards, { log = console.log, known = [], max = MAX_ASKS, pause = PAUSE, askOne = ask } = {}) {
+const sorted = (points) => [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+// Ask a store up to `max` questions. Answers are [kg, price, postage]; `known` are answers to build on and `before`
+// how many questions they took. Single packs come first, they matter most.
+export async function askStore(store, cards, { log = console.log, known = [], before = 0, max = ASKS_A_SCAN, pause = PAUSE, askOne = ask } = {}) {
   const points = [...known];
+  const asked = new Set();
   let asks = 0;
-  for (const [orders, upTo] of [[ordersOf(cards, [1]), max / 2], [ordersOf(cards), max]]) {
-    const asked = new Set();
-    for (let missed = 0; asks < upTo && missed < 3;) {
-      const order = nextAsk(orders, points, asked);
-      if (!order) break;
-      asked.add(order);
-      asks++;
-      let cost;
-      try { cost = await askOne(store, order, log); } catch (e) { e.points = points; throw e; }
-      if (cost == null) missed++; else points.push([order.kg, order.p, cost]);
-      await wait(pause);
-    }
+  let missed = 0;
+  const [singles, all] = [ordersOf(cards, [1]), ordersOf(cards)];
+  const next = () => (before + asks < ASKS_A_MONTH / 2 && nextAsk(singles, points, asked)) || nextAsk(all, points, asked);
+  for (let order; asks < max && missed < 3 && (order = next()); asks++) {
+    for (const o of [...singles, ...all]) if (o.kg === order.kg && o.p === order.p) asked.add(o);
+    let cost;
+    try { cost = await askOne(store, order, log); } catch (e) { throw Object.assign(e, { points: sorted(points), asks }); }
+    if (cost == null) missed++; else { missed = 0; points.push([order.kg, order.p, cost]); }
+    await wait(pause);
   }
-  return sorted(points);
+  return { points: sorted(points), asks, done: missed >= 3 || before + asks >= ASKS_A_MONTH || !next() };
 }
-const sorted = (points) => points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
 // ------------------------------------------------------------------ answering
 
@@ -144,31 +149,44 @@ export function addPostage(store, points, card) {
   if (about.length) card.pa = about;
 }
 
-// Ask one store and note the answers in `postage`. If the store says to slow down, what was learnt so far is kept
-// for next time. If it can't be asked at all, its old answers stay up for four months at most.
+export const canAsk = (store) => !store.post && ['shopify', 'ucp', undefined].includes(store.type);
+
+// What `postage` keeps per store: { at, points, asks, done, tried }. A finished set of answers stays up until the
+// next month's set, kept under `next` while it's being put together, is finished too.
 export async function refreshStore(store, cards, postage, opt = {}) {
   const now = new Date().toISOString();
-  const was = postage[store.key];
+  const rec = (postage[store.key] ??= {});
+  const old = rec.done && rec.points?.length && Date.now() - Date.parse(rec.at) > MONTH * 864e5;
+  const work = old ? (rec.next ??= {}) : rec;
+  if (rec.done && !old) work.asks = Math.min(work.asks || 0, ASKS_A_MONTH - 4); // a new size turned up, room for a few more questions
+  rec.tried = now;
+  const keep = (r) => { if (r.points.length) Object.assign(work, { at: now, points: r.points }); work.asks = (work.asks || 0) + r.asks; };
   try {
-    const points = await askStore(store, cards, { known: was?.next, ...opt });
-    if (!points.length) throw new Error('no delivery prices came back');
-    postage[store.key] = { at: now, points };
-  } catch (e) {
-    if (e instanceof SlowDown) { if (e.points?.length) postage[store.key] = { ...was, next: sorted(e.points) }; throw e; }
-    postage[store.key] = { ...(Date.now() - Date.parse(was?.at || 0) < 120 * 864e5 ? was : {}), tried: now, error: e.message };
-  }
+    const r = await askStore(store, cards, { known: work.points, before: work.asks, ...opt });
+    keep(r);
+    work.done = r.done;
+    if (r.done && old) {
+      if (work.points) postage[store.key] = { ...work, tried: now };
+      else { delete rec.next; if (Date.now() - Date.parse(rec.at) > 4 * MONTH * 864e5) rec.points = []; } // no answers any more: the old ones get three more months
+    }
+  } catch (e) { if (e.points) keep(e); throw e; }
   return postage[store.key];
 }
 
-export const canAsk = (store) => !store.post && ['shopify', 'ucp', undefined].includes(store.type);
-
-// Which stores to ask in this scan: new ones first, then the ones asked longest ago. A store asked less than a
-// month ago is only asked again if it now sells a size we know nothing about.
-export function dueStores(stores, cardsOf, postage, now = Date.now(), n = 3) {
-  const days = (s) => (now - Date.parse(postage[s.key]?.tried || postage[s.key]?.at || 0)) / 864e5;
-  return stores.filter((s) => canAsk(s) && cardsOf(s).length)
-    .filter((s) => days(s) > MONTH || (days(s) > 3 && cardsOf(s).some((g) => !postageFor(s, postage[s.key]?.points, g.kg, g.p))))
-    .sort((a, b) => days(b) - days(a)).slice(0, n);
+// Which stores to ask in this scan: the ones with questions left first (most blanks first), then the ones whose
+// answers are a month old, then the ones that now sell a size nobody asked about.
+export function dueStores(stores, cardsOf, postage, now = Date.now(), n = STORES_A_SCAN) {
+  const days = (t) => (now - Date.parse(t || 0)) / 864e5;
+  if (Object.values(postage).some((r) => days(r.tried) < 0.125)) return []; // some were asked in the last three hours
+  const turn = (s) => {
+    const r = postage[s.key];
+    if (!r || !r.done || r.next) return 3;
+    if (days(r.at || r.tried) > MONTH && days(r.tried) > (r.points?.length ? 3 : MONTH)) return 2;
+    return days(r.tried) > 3 && r.points?.length && cardsOf(s).some((g) => !postageFor(s, r.points, g.kg, g.p)) ? 1 : 0;
+  };
+  const blanks = (s) => ordersOf(cardsOf(s)).filter((o) => !postageFor(s, postage[s.key]?.points, o.kg, o.p)).length;
+  return stores.filter((s) => canAsk(s) && cardsOf(s).length && turn(s)).map((s) => [s, turn(s), blanks(s), days(postage[s.key]?.tried)])
+    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3]).slice(0, n).map(([s]) => s);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -179,8 +197,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { groups } = JSON.parse(await readFile(`${dir}/prices.json`, 'utf8'));
   let postage = {}; try { postage = JSON.parse(await readFile(`${dir}/postage.json`, 'utf8')); } catch { /* first time */ }
   for (const s of stores.filter(canAsk)) {
-    try { const r = await refreshStore(s, groups.filter((g) => g.s === s.key), postage, { known: postage[s.key]?.points }); if (r.error) console.log(`${s.key} postage: ${r.error}`); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); break; }
+    try { await refreshStore(s, groups.filter((g) => g.s === s.key), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
   }
   await writeFile(`${dir}/postage.json`, JSON.stringify(postage));
-  for (const s of stores) console.log(`RESULT ${s.key} ${JSON.stringify(postage[s.key]?.next || postage[s.key]?.points || [])}`);
+  for (const s of stores) console.log(`RESULT ${s.key} ${JSON.stringify(postage[s.key])}`);
 }

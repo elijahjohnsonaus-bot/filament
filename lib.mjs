@@ -415,7 +415,7 @@ export function normaliseProduct(store, p) {
       }
     }
 
-    let w = parseWeight([vt, rawTitle, v.sku], v.grams, store.defaultKg);
+    let w = parseWeight([vt, rawTitle, / \+ /.test(v.sku) ? '' : v.sku], v.grams, store.defaultKg); // a stock code with plusses lists what's in a kit
     if (w.est || !w.kg) {
       const unit = (stated ??= [statedKg(p.body_html, v.grams)])[0];
       const n = parseWeight([vt, rawTitle].map((x) => `${x} 1kg each`), 0).kg || 1; // how many rolls the name mentions
