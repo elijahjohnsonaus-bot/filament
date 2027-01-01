@@ -711,13 +711,25 @@ function paint(from, to) {
     return [...(gap ? [h('li', { class: 'gap' }, "Postage isn't known for these", h('span', null, 'Their prices are before postage.'))] : []), row(r)];
   });
 }
+// Something that's only sold in another pack size is still in stock, so say that.
+function nothing() {
+  const size = S.size;
+  S.size = '';
+  const other = size ? results() : [];
+  S.size = size;
+  const say = (title, text, label, onclick) => h('li', { class: 'empty' }, h('h2', null, title), h('p', null, text), h('button', { type: 'button', class: 'go', onclick }, label));
+  if (!other.length) return say('Nothing in stock matches', 'Try a shorter search or fewer filters.', 'Clear everything', clearAll);
+  const kg = [...new Set(other.map((r) => r.g.kg))].sort((x, y) => x - y).map(weight);
+  const sizes = kg.length > 3 ? `${kg[0]} to ${kg.at(-1)}` : kg.join(' and ');
+  return say(size === 'one' ? 'Only in bigger packs' : 'Only in smaller packs', `In stock in ${sizes} packs.`, `Show ${count(other.length, 'product')}`, () => { S.size = ''; change(); });
+}
 function drawList() {
   list = results();
   $('list').replaceChildren(...paint(0, shown));
   $('count').textContent = count(list.length, 'product');
   $('fdone').textContent = list.length ? `Show ${count(list.length, 'product')}` : 'Nothing matches';
   $('more').hidden = shown >= list.length;
-  if (!list.length && rows().length) $('list').append(h('li', { class: 'empty' }, h('h2', null, 'Nothing in stock matches'), h('p', null, 'Try a shorter search or fewer filters.'), h('button', { type: 'button', class: 'go', onclick: clearAll }, 'Clear everything')));
+  if (!list.length && rows().length) $('list').append(nothing());
   $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
 }
 function draw() {
