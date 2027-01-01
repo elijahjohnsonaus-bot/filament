@@ -1,27 +1,25 @@
-import { UA } from './lib.mjs';
+import { UA, getJson, shopHeaders } from './lib.mjs';
+import { callStore } from './assistant.mjs';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const get = async (u, more = {}) => { const r = await fetch(u, { headers: { 'user-agent': UA, accept: '*/*', 'accept-language': 'en-AU', ...more }, signal: AbortSignal.timeout(25000) }); return { s: r.status, u: r.url, h: r.headers, b: await r.text() }; };
-const err = (e) => e.cause?.code || e.name + ' ' + e.message.slice(0, 60);
-// 1. the big marketplaces: only their robots files, to see what they say to price checkers
-for (const h of ['www.temu.com', 'au.shein.com', 'www.aliexpress.com', 'au.banggood.com', 'www.dhgate.com', 'www.alibaba.com', 'www.made-in-china.com', 'www.geekbuying.com', 'www.lightinthebox.com', 'www.joom.com']) {
-  try { const r = await get(`https://${h}/robots.txt`); const l = r.b.split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('#')); const i = l.findIndex((x) => /^user-agent:\s*\*/i.test(x)); console.log('RB', h, r.s, r.h.get('content-type'), '|', (i < 0 ? l : l.slice(i, i + 26)).join(' ; ').slice(0, 900)); } catch (e) { console.log('RB', h, err(e)); }
-  await wait(400);
-}
-// 2. Chinese filament makers' own stores: on Shopify? priced for Australia? any filament in stock?
-const hosts = ['tinmorry.com', 'eryone3d.com', 'amolen.com', 'isanmate.com', 'ziro3d.com', 'sovol3d.com', 'www.tronxy3d.com', 'www.tronxy.com', 'www.voxelab3dp.com', 'flsun3d.com', 'store.flsun3d.com', 'biqu.equipment', 'www.longer3d.com', 'yousu3d.com', 'jamghe.com', 'overture3d.com', 'inslogic3d.com', 'www.comgrow.com', 'eibos3d.com', 'esun3dstore.com', 'kexcelled.com', 'ttyt3d.com', 'duramic3d.com', 'tecbears.com', 'giantarm.com', 'www.3dhojor.com', 'deeplee3d.com', 'yxpolyer.com', 'www.yxpolyer.com', 'artillery3d.com', 'www.phaetus.com', 'siraya.tech', 'www.mingda3d.com', 'store.anycubic.com', 'www.sunlu.com', 'cc3d.com', 'r3dfilament.com', 'landu3d.com', 'wisdream3d.com', 'www.fysetc.com', 'twotrees3d.com', 'www.hello3d.com.au', 'kingroon.com', 'novamaker3d.com', 'azurefilm.com', 'www.enotepad.com', 'mika3d.com', 'goofoo.com', 'www.aceaddity.com', 'ace-addity.com', 'lerdge.com', 'polar3d.com', 'dowell3d.com', 'kywoo3d.com', 'rosa3d.pl'];
-const isFil = (p) => /filament|\b(?:PLA|PETG)\b/i.test(p.title + ' ' + p.product_type) && !/printer(?!\s+filament)|nozzle|dryer|hotend|extruder|plate/i.test(p.title);
-await Promise.all(Array.from({ length: 6 }, async () => { for (let host; (host = hosts.shift());) {
+const err = (e) => e.cause?.code || e.message.slice(0, 90);
+const HOME = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', address_locality: 'Albion Park' };
+const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', currency: 'AUD', intent: 'Comparing the delivered price of filament between stores before choosing one' };
+const isFil = (p) => /\b(?:PLA|PETG)\b/i.test(p.title) && !/printer(?!\s+filament)|nozzle|dryer|hotend|extruder|plate|sensor|holder|basketball|resin/i.test(p.title);
+const US = /^(?:US|USA|EU|UK|CA|Canada|Mexico|Germany|United States|Europe|Japan|U\.?S\.? to U\.?S\.?|(?:US|EU|UK|CA|JP|DE)\s*(?:warehouse|stock|\(.*\)))$/i;
+for (const host of ['eryone3d.com', 'jamghe.com', 'amolen.com', 'sovol3d.com', 'biqu.equipment', 'inslogic3d.com', 'www.phaetus.com', 'www.tronxy3d.com', 'store.anycubic.com', 'artillery3d.com', 'kingroon.com', 'www.iemai3d.com', 'iemai3d.com', 'www.soleyin.com', 'www.reprapper.com', 'reprapper.com', 'www.creality3dofficial.com', 'www.ankermake.com', 'www.3dprintronics.com', 'cctree3d.com', 'topzeal.com', 'www.geeetech.com', 'www.anet3d.com', 'www.sunlugw.com', 'sunlu3dprint.com', 'store.qidi3d.com', 'www.flashforge.com', 'us.polymaker.com', 'shop.polymaker.com', 'mellow3d.com', 'trianglelab.net', 'www.hobbyking.com']) {
   const base = 'https://' + host;
   try {
-    const r = await get(`${base}/products.json?limit=250&country=AU`, { cookie: 'localization=AU; cart_currency=AUD' });
-    if (r.s !== 200 || !/json/.test(r.h.get('content-type') || '')) { const h = await get(base + '/').catch((e) => ({ s: err(e), b: '', u: '' })); console.log('CN', host, 'feed', r.s, '| home', h.s, h.u, /just a moment|captcha|challenge/i.test(h.b.slice(0, 4000)) ? 'ROBOT CHECK' : '', (h.b.match(/<title>([^<]*)/i)?.[1] || '').trim().slice(0, 80)); continue; }
-    const list = JSON.parse(r.b).products || []; const f = list.filter(isFil); const inStock = f.filter((p) => p.variants.some((v) => v.available));
-    const meta = await get(`${base}/meta.json`).then((m) => JSON.parse(m.b)).catch(() => ({}));
-    const robots = await get(`${base}/robots.txt`).then((m) => /Disallow:\s*\/(?:products\.json|\*?\.json|products)\s*$/mi.test(m.b)).catch(() => null);
-    const home = await get(base + '/?country=AU', { cookie: 'localization=AU; cart_currency=AUD' }).catch(() => ({ b: '' }));
-    const cur = home.b.match(/Shopify\.currency\s*=\s*(\{[^}]*\})/)?.[1]; const ctry = home.b.match(/Shopify\.country\s*=\s*"(\w+)"/)?.[1];
-    console.log('CN', host, '| ' + (meta.name || ''), '|', meta.country, meta.currency, '| ships to AU', meta.ships_to_countries ? meta.ships_to_countries.includes('AU') || meta.ships_to_countries.includes('*') : '?', '| shown in', ctry, cur, '| feed blocked by robots', robots, '|', list.length, 'products', f.length, 'filament', inStock.length, 'in stock');
-    for (const p of inStock.slice(0, 7)) { const v = p.variants.find((x) => x.available); console.log('CP', host, '|', p.title.slice(0, 110), '|', v.title.slice(0, 60), '|', v.price, v.compare_at_price || '', v.grams + 'g', '|', p.variants.filter((x) => x.available).length + '/' + p.variants.length); }
-  } catch (e) { console.log('CN', host, err(e)); }
-  await wait(300);
-} }));
+    const all = []; for (let page = 1; page <= 4; page++) { const j = await getJson(`${base}/products.json?limit=250&page=${page}&country=AU`, { headers: shopHeaders(), tries: 1, timeout: 25000 }); all.push(...(j.products || [])); if ((j.products || []).length < 250) break; await wait(500); }
+    const f = all.filter(isFil); const places = {}; const rows = [];
+    for (const p of f) for (const v of p.variants) { const parts = [v.option1, v.option2, v.option3].filter(Boolean).map((x) => x.trim()); for (const x of parts) if (/^(?:US|USA|EU|UK|CA|CN|AU|JP|China|Australia|Global|Others?|Mexico|Canada|Germany|United States|Other countries)\b|warehouse|express|ship/i.test(x)) places[x] = (places[x] || 0) + (v.available ? 1 : 0); if (v.available && +v.price > 0 && !parts.some((x) => US.test(x))) rows.push({ p: +v.price, t: p.title, v: v.title, id: v.id, g: v.grams }); }
+    console.log('AA', host, all.length, 'products', f.length, 'PLA/PETG | places', JSON.stringify(places).slice(0, 400), '|', rows.length, 'options not tied to another country');
+    rows.sort((a, b) => a.p - b.p); for (const r of rows.filter((x, i, l) => l.findIndex((y) => y.t === x.t) === i).slice(0, 7)) console.log('AB', host, '|', r.p, '|', r.t.slice(0, 95), '|', r.v.slice(0, 60), '|', r.g);
+    // what would one and four of its cheapest kilo rolls cost to post to 2527?
+    const one = rows.find((r) => /1\s?kg|1000\s?g/i.test(r.t + r.v) || (r.g > 900 && r.g < 1700)) || rows[0];
+    if (one) for (const q of [1, 4]) { await wait(2500); try { let c = await callStore(base, 'create_checkout', { checkout: { currency: 'AUD', line_items: [{ quantity: q, item: { id: `gid://shopify/ProductVariant/${one.id}` } }], context: CONTEXT, fulfillment: { methods: [{ type: 'shipping', destinations: [HOME] }] } } }); const id = c?.id; const opts = (x) => (x?.fulfillment?.methods || []).flatMap((m) => m.groups || []).flatMap((g) => g.options || []).map((o) => `${o.title} ${((o.totals || []).find((t) => t.type === 'total')?.amount ?? NaN) / 100}`); for (let i = 0; i < 3 && !opts(c).length && id; i++) { await wait(3500); c = await callStore(base, 'get_checkout', { id }); } console.log('AC', host, q + ' x', one.t.slice(0, 60), '|', one.v.slice(0, 40), '| listed', one.p, '| checkout', c?.currency, (c?.totals || []).map((t) => `${t.type} ${t.amount / 100}`).join(', '), '| post:', opts(c).join(' ; ') || 'none offered', '|', (c?.messages || []).map((m) => m.content || m.code).join(' / ').slice(0, 160)); if (id) await callStore(base, 'cancel_checkout', { id }).catch(() => {}); } catch (e) { console.log('AC', host, q, err(e)); break; } }
+  } catch (e) { console.log('AA', host, err(e)); }
+  await wait(700);
+}
+// Banggood Australia allows robots everywhere. Is its filament there to read, and do its terms allow it?
+const text = (h) => h.replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, ' ').replace(/<(?:br|\/p|\/li|\/h\d|\/tr|\/div)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n');
+for (const u of ['https://au.banggood.com/search/pla-filament-1kg.html', 'https://au.banggood.com/search/petg-filament.html', 'https://www.geekbuying.com/search?keyword=pla%20filament']) { try { const r = await fetch(u, { headers: { 'user-agent': UA, 'accept-language': 'en-AU' }, signal: AbortSignal.timeout(30000) }); const b = await r.text(); const t = text(b).split('\n'); console.log('BG', u, r.status, r.url, b.length, /just a moment|captcha|verify you/i.test(b.slice(0, 6000)) ? 'ROBOT CHECK' : ''); for (const l of t.filter((x) => /filament/i.test(x) && x.length < 220).slice(0, 14)) console.log('BH', l); console.log('BP', t.filter((x) => /(?:AU\$|US\$|A\$|€)\s?\d/.test(x)).slice(0, 14).join(' // ').slice(0, 600)); const terms = [...new Set([...b.matchAll(/href="([^"]*(?:terms|conditions)[^"]*)"/gi)].map((m) => m[1]))].slice(0, 3); console.log('BT', terms.join(' ')); } catch (e) { console.log('BG', u, err(e)); } await wait(1500); }
