@@ -94,6 +94,8 @@ test('asks three stores a scan: unfinished ones, then month-old ones, then new s
   const due = (n) => dueStores(stores, cards, postage, now, n).map((s) => s.key);
   assert.deepEqual(due(), ['new', 'half', 'older']);
   assert.deepEqual(due(9), ['new', 'half', 'older', 'old', 'size']);
+  postage.half.slow = true;
+  assert.deepEqual(due(9), ['new', 'older', 'old', 'size', 'half'], 'one that keeps saying slow down must not hold up the rest');
   postage.fresh.tried = ago(0.1);
   assert.deepEqual(due(9), [], 'nobody is asked twice within three hours, however often the scan runs');
   assert.ok(!canAsk({ type: 'jbhifi' }));
@@ -105,8 +107,9 @@ test('told to slow down: stops, and carries on from there next time', async () =
   let asks = 0;
   const opt = { pause: 0, log: quiet };
   await assert.rejects(refreshStore({ key: 'x' }, cards, postage, { ...opt, askOne: async () => { if (++asks === 3) throw new SlowDown('asked to slow down'); return 10; } }), SlowDown);
-  assert.deepEqual([postage.x.points.length, postage.x.asks, postage.x.done], [2, 2, undefined]);
+  assert.deepEqual([postage.x.points.length, postage.x.asks, postage.x.done, postage.x.slow], [2, 2, undefined, true]);
   await refreshStore({ key: 'x' }, cards, postage, { ...opt, askOne: async () => 10 });
+  assert.equal(postage.x.slow, undefined);
   assert.ok(postage.x.points.length > 2);
 });
 

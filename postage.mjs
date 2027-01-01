@@ -151,8 +151,9 @@ export function addPostage(store, points, card) {
 
 export const canAsk = (store) => !store.post && ['shopify', 'ucp', undefined].includes(store.type);
 
-// What `postage` keeps per store: { at, points, asks, done, tried }. A finished set of answers stays up until the
-// next month's set, kept under `next` while it's being put together, is finished too.
+// What `postage` keeps per store: { at, points, asks, done, tried, slow }. A finished set of answers stays up until
+// the next month's set, kept under `next` while it's being put together, is finished too. `slow` means it said to
+// slow down last time, so it goes to the back of the queue.
 export async function refreshStore(store, cards, postage, opt = {}) {
   const now = new Date().toISOString();
   const rec = (postage[store.key] ??= {});
@@ -163,13 +164,14 @@ export async function refreshStore(store, cards, postage, opt = {}) {
   const keep = (r) => { if (r.points.length) Object.assign(work, { at: now, points: r.points }); work.asks = (work.asks || 0) + r.asks; };
   try {
     const r = await askStore(store, cards.filter((g) => !g.n), { known: work.points, before: work.asks, ...opt });
+    delete rec.slow;
     keep(r);
     work.done = r.done;
     if (r.done && old) {
       if (work.points) postage[store.key] = { ...work, tried: now };
       else { delete rec.next; if (Date.now() - Date.parse(rec.at) > 4 * MONTH * 864e5) rec.points = []; } // no answers any more: the old ones get three more months
     }
-  } catch (e) { if (e.points) keep(e); throw e; }
+  } catch (e) { if (e.points) keep(e); if (e instanceof SlowDown) rec.slow = true; throw e; }
   return postage[store.key];
 }
 
@@ -185,8 +187,8 @@ export function dueStores(stores, cardsOf, postage, now = Date.now(), n = STORES
     return days(r.tried) > 3 && r.points?.length && cardsOf(s).some((g) => !postageFor(s, r.points, g.kg, g.p)) ? 1 : 0;
   };
   const blanks = (s) => ordersOf(cardsOf(s)).filter((o) => !postageFor(s, postage[s.key]?.points, o.kg, o.p)).length;
-  return stores.filter((s) => canAsk(s) && cardsOf(s).length && turn(s)).map((s) => [s, turn(s), blanks(s), days(postage[s.key]?.tried)])
-    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3]).slice(0, n).map(([s]) => s);
+  return stores.filter((s) => canAsk(s) && cardsOf(s).length && turn(s)).map((s) => [s, !postage[s.key]?.slow, turn(s), blanks(s), days(postage[s.key]?.tried)])
+    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3] || b[4] - a[4]).slice(0, n).map(([s]) => s);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
