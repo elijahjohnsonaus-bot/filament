@@ -8,14 +8,15 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 
 1. **Shops and brand stores** (`scan.mjs`, twice a day on GitHub). Reads the price list of every store in `stores.json`, works out material, weight, colour and price per kg, and puts the result on the `data` branch. The app reads it from there.
 2. **Postage to 2527** (`postage.mjs`, part of every scan). Most of these stores run on Shopify, which has an endpoint for shopping assistants. Through it the scan starts a checkout with a few rolls and a postcode, reads the delivery options, and cancels it. Nothing is bought, and no name, email, phone number or street is sent. The endpoint is meant for light use, so each scan asks three stores five questions at most, stops as soon as a store says to slow down, and carries on next time. A finished store is left alone for a month. Answers are kept in `postage.json` on the `data` branch.
-3. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
-4. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
+3. **Deals** (`deals.mjs`, part of every scan). Reads OzBargain's filament feed, one small request a scan. Amazon doesn't let price checkers in, and eBay only does through its own API, so this is how good prices there get noticed. The price per kg is worked out from the post's title, or left out when the title doesn't settle it. Each deal links back to its post.
+4. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
+5. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
 
 ## How postage works
 
 - The app shows it for 1, 2, 4 or 10 rolls. Four rolls means four 1 kg packs, or one 5 kg pack.
 - Only some order sizes are asked about. The rest are worked out from those: postage doesn't drop when an order gets heavier, or rise when it gets dearer. When that leaves room for doubt the app says "about", and uses the dearer end.
-- Bambu Lab AU, Creality AU and 3D Printer Gear can't be asked this way. Their own delivery rules are copied into `stores.json` (`post`), and the weekly check looks whether their pages still say the same.
+- Bambu Lab AU, Creality AU and 3D Printer Gear can't be asked this way. Neither can 3D Makers Australia. Their own delivery rules are copied into `stores.json` (`post`), and the weekly check looks whether their pages still say the same. `about` marks a rule whose page leaves some doubt for 2527.
 - JB Hi-Fi, Filament Australia and 3D Printer Gear's multi-roll packs only show postage at the checkout, so the app lists them last and says it isn't known.
 - A new store starts out as "postage isn't known" and fills in over the next few scans.
 
@@ -25,11 +26,11 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 - A store that suddenly loses most of its stock is treated as a broken read, not believed until three days pass.
 - A weight the store doesn't state is marked as a guess in the app.
 - Once a week `verify.mjs` opens four products at every store and compares them again. If something is wrong the run shows as failed on the Actions page. To run it now: Actions > check > Run workflow.
-- A store that answers with a robot check is left alone. Nothing here tries to get around one. Siddament asks robots not to read its plain product feed, so it's read through its catalogue for assistants instead (`stores/ucp.mjs`).
+- A store that answers with a robot check is left alone. Nothing here tries to get around one: that goes for Amazon, and for the price trackers that watch it. Siddament asks robots not to read its plain product feed, so it's read through its catalogue for assistants instead (`stores/ucp.mjs`).
 
 ## Switching eBay on
 
-1. Join https://developer.ebay.com (free) and create a **Production** keyset.
+1. Join https://developer.ebay.com (free, eBay takes about a business day to approve it) and create a **Production** keyset. The Browse API this uses doesn't need any further approval.
 2. eBay asks for an account deletion endpoint first. Use:
    - Endpoint: `https://filament.elijahjohnsonaus.workers.dev/ebay/account-deletion`
    - Verification token: `filaoz_ebay_account_deletion_check_0001` (not a secret)
@@ -39,6 +40,8 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 ## Changing things
 
 - **Add a store on Shopify:** add one line to `stores.json` with its `key`, `name`, `kind` (`brand`, `shop` or `overseas`), `base` address and `currency`. Add `collections` to read only its filament. Push, and the scan runs.
+- **Add a store on WooCommerce:** the same, with `"type": "woo"`. Its postage can't be asked, so copy its delivery rule into `post` if it publishes one.
+- **Options for odd stores:** `rollKg` says every roll weighs that much when the price list doesn't say, `dashColour` is for shops that name products "line - colour", `packs` gives the weight in kg of a box whose size only its description mentions.
 - **Try a scan at home:** `node scan.mjs --only siddament,sunlu` (Node 22 or newer, nothing to install). Results land in `out/`.
 - **Who's asking:** requests say `FilaOz` and link here. `filaoz-agent.json` is the profile Shopify's endpoint asks every assistant for.
 - **Tests:** `node --test`

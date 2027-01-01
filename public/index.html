@@ -647,18 +647,24 @@ function searchLinks(q = S.q.trim() || [...S.m][0] || 'PLA') {
 }
 const isOver = (d) => d.over || Date.parse(d.end) < Date.now() || Date.parse(d.from) > Date.now();
 const until = (iso) => { const hours = (Date.parse(iso) - Date.now()) / 36e5; return hours < 36 ? `ends in ${count(Math.max(1, Math.round(hours)), 'hour')}` : `ends in ${Math.round(hours / 24)} days`; };
-const day = (iso) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+const day = (iso) => new Date(Date.parse(iso) - 6e4).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); // midnight still counts as the day before
 function dealRow(d) {
   const over = isOver(d);
   const shop = d.w && !d.s.includes(d.w) ? `${d.s}, ${d.w}` : d.s;
   return h('li', { class: 'row' + (over ? ' over' : '') }, h('a', { class: 'hit deal', href: `https://www.ozbargain.com.au/node/${+d.id}`, target: '_blank', rel: 'noopener' },
     h('span', { class: 'what' }, h('span', { class: 'name' }, d.t), shop ? h('span', { class: 'shop' }, shop) : null,
-      h('span', { class: 'pack' }, units(over ? `Ended${d.end ? ' ' + day(d.end) : ''}` : [`Posted ${ago(d.on)}`, d.end ? until(d.end) : '']))),
+      h('span', { class: 'pack' }, units(over ? [`Ended${d.end ? ' ' + day(d.end) : ''}`, d.again ? `posted ${d.again} times lately` : ''] : [`Posted ${ago(d.on)}`, d.end ? until(d.end) : '']))),
     h('span', { class: 'cost' }, d.pk ? [ticket(d.pk), h('span', { class: 'sr' }, money(d.pk)), h('span', null, 'per kg')] : null)));
 }
 function drawDeals() {
   const all = D.deals?.list || [];
-  const [live, over] = [all.filter((d) => !isOver(d)), all.filter((d) => isOver(d) && !(Date.parse(d.from) > Date.now()))];
+  const live = all.filter((d) => !isOver(d)).sort((a, b) => (a.pk || 1e6) - (b.pk || 1e6));
+  const over = [];
+  for (const d of all) { // newest first. A deal that came back shows once
+    if (!isOver(d) || Date.parse(d.from) > Date.now()) continue;
+    const same = over.find((x) => x.t === d.t && x.s === d.s);
+    if (same) same.again = (same.again || 1) + 1; else over.push({ ...d });
+  }
   $('list').replaceChildren(...(live.length ? live.map(dealRow) : [h('li', { class: 'empty' }, h('h2', null, 'No filament deals on right now'), h('p', null, 'FilaOz looks again twice a day.'))]),
     ...(over.length ? [h('li', { class: 'gap' }, 'Ended lately', h('span', null, "So you know what's worth waiting for.")), ...over.map(dealRow)] : []));
   $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
