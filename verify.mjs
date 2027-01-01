@@ -51,7 +51,7 @@ export async function checkOne(s, g, { get = getText, fx = s.fx } = {}) {
   const c = g.c[Math.floor(Math.random() * g.c.length)];
   const url = c[1].startsWith('http') ? c[1] : s.base + c[1];
   const page = new URL(url);
-  if (!s.type || s.type === 'shopify') page.searchParams.set('country', 'AU');
+  if (!s.type || s.type === 'ucp') page.searchParams.set('country', 'AU');
   const price = fx && fx !== 1 ? round2(g.p / fx) : g.p;
   const about = `${g.t} ${c[0]} ${g.kg} kg | ${url}`;
   let html;

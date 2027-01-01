@@ -17,6 +17,6 @@ jobs:
         run: |
           mkdir -p out && git fetch -q --depth=1 origin data
           for f in prices.json state.json; do git show FETCH_HEAD:$f > out/$f; done
-      - run: node .dev.mjs
+      - run: node .dev.mjs && node postage.mjs --dir out --only 3dbro,elegoo-au,qidi-au,snapmaker-au,sunlu,jayo,cubictech,x3d
         env:
           AGENT_PROFILE: https://cdn.jsdelivr.net/gh/elijahjohnsonaus-bot/filament@rebuild/filaoz-agent-2.json

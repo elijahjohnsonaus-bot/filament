@@ -1,11 +1,13 @@
 // Scans every store in stores.json and writes prices.json for the app.
-// Usage: node scan.mjs [--dir out] [--only key,key] [--force]
-// The folder holds prices.json (for the app) and state.json (what the scanner remembers between runs).
+// Usage: node scan.mjs [--dir out] [--only key,key] [--force] [--no-postage]
+// The folder holds prices.json (for the app), postage.json (what stores charge to post to 2527) and state.json
+// (what the scanner remembers between runs).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { getJson } from './lib.mjs';
 import { groupRows } from './group.mjs';
 import { manualEbay } from './market.mjs';
+import { addPostage, dueStores, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
 import { scanShopify } from './stores/shopify.mjs';
 import { scanBambu } from './stores/bambu.mjs';
@@ -13,8 +15,9 @@ import { scanCreality } from './stores/creality.mjs';
 import { scanNeto } from './stores/neto.mjs';
 import { scanJbHifi } from './stores/jbhifi.mjs';
 import { scanFilamentAustralia } from './stores/filamentaustralia.mjs';
+import { scanUcp } from './stores/ucp.mjs';
 
-const ADAPTERS = { shopify: scanShopify, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia };
+const ADAPTERS = { shopify: scanShopify, ucp: scanUcp, bambu: scanBambu, creality: scanCreality, neto: scanNeto, jbhifi: scanJbHifi, filamentaustralia: scanFilamentAustralia };
 const OWN_PAGES = new Set(['bambu', 'creality']); // these are read from the product pages themselves
 const KEEP_DAYS = 7; // how long a store's old prices stay up when it can't be read
 const AT_ONCE = 7;
@@ -31,6 +34,7 @@ await mkdir(dir, { recursive: true });
 const old = await readOr('prices.json', {});
 const prev = old.schema === 2 ? { stores: old.stores || [], groups: old.groups || [] } : { stores: [], groups: [] };
 const state = await readOr('state.json', {});
+const postage = await readOr('postage.json', {});
 const now = new Date().toISOString();
 
 const rates = {};
@@ -85,12 +89,22 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
 const groups = results.flatMap((r) => r.groups).sort((a, b) => a.pk - b.pk);
 if (!groups.length) { console.error('Nothing scanned, leaving the old file alone'); process.exit(1); }
 
+// Postage changes rarely, so each scan only asks a store or two. If that fails, prices still go out.
+const cardsOf = (s) => results.find((r) => r.meta.key === s.key)?.groups || [];
+if (!args.includes('--no-postage')) {
+  try {
+    for (const s of dueStores(stores.filter((x) => results.find((r) => r.meta.key === x.key).meta.ok), cardsOf, postage)) { const r = await refreshStore(s, cardsOf(s), postage); if (r.error) console.log(`${s.key} postage: ${r.error}`); }
+  } catch (e) { console.log(`Postage: stopped, ${e.message}. The rest waits for the next scan.`); }
+}
+for (const s of stores) for (const g of cardsOf(s)) addPostage(s, postage[s.key]?.points, g);
+
 let ebay = null;
 const marketPath = new URL('./market.json', import.meta.url);
 if (existsSync(marketPath)) { try { ebay = manualEbay(JSON.parse(await readFile(marketPath, 'utf8'))); console.log(`eBay rows checked by hand: ${ebay.groups.length} kept, skipped ${JSON.stringify(ebay.rejected)}`); } catch (e) { console.error('market.json ignored: ' + e.message); } }
 
-const meta = results.map((r) => r.meta);
+const meta = results.map((r, i) => ({ ...r.meta, post: stores[i].post ? 'page' : postage[r.meta.key]?.at })); // where the postage comes from: its delivery page, or its checkout on this date
 await writeFile(`${dir}/prices.json`, JSON.stringify({ schema: 2, generatedAt: now, stores: meta, groups, ebayManual: ebay?.groups.length ? { checkedAt: ebay.checkedAt, groups: ebay.groups } : undefined }));
 await writeFile(`${dir}/state.json`, JSON.stringify(state));
+await writeFile(`${dir}/postage.json`, JSON.stringify(postage));
 const bad = meta.filter((m) => !m.ok);
 console.log(`\nWrote ${dir}/prices.json: ${groups.length} products in stock from ${meta.length - bad.length}/${meta.length} stores${bad.length ? '. Not read: ' + bad.map((m) => `${m.name} (${m.error})`).join('; ') : ''}`);
