@@ -30,6 +30,8 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 
 ## Switching eBay on
 
+Claude Duet can walk you through this: `duet/EBAY-SETUP.md`. In short:
+
 1. Join https://developer.ebay.com (free, eBay takes about a business day to approve it) and create a **Production** keyset. The Browse API this uses doesn't need any further approval.
 2. eBay asks for an account deletion endpoint first. Use:
    - Endpoint: `https://filament.elijahjohnsonaus.workers.dev/ebay/account-deletion`
