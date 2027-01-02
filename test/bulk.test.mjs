@@ -83,7 +83,7 @@ test('asks new stores first, then the ones with deals every day, and the rest tw
   const rec = (h, off = {}, more = {}) => ({ at: ago(h), tried: ago(h), off, ...more });
   const some = { 'a|1|20': [0, 0, 0, 0.1] };
   const stores = ['none', 'none-old', 'deal', 'deal-old', 'deal-older', 'new', 'slow'].map((key) => ({ key })).concat({ key: 'rule', post: { flat: 8 } }, { key: 'bambu', type: 'bambu' });
-  const known = { none: rec(50), 'none-old': rec(100), deal: rec(5, some), 'deal-old': rec(20, some), 'deal-older': rec(30, some), slow: rec(40, some, { slow: true }) };
+  const known = { none: rec(50), 'none-old': rec(100), deal: rec(5, some), 'deal-old': rec(20, some), 'deal-older': rec(30, some), slow: rec(2, some, { slow: true }) };
   assert.deepEqual(dueForDeals(stores, () => [1], known, now).map((s) => s.key), ['new', 'deal-older', 'deal-old', 'none-old', 'slow']);
   assert.deepEqual(dueForDeals(stores, () => [], known, now), []);
 });
@@ -97,6 +97,11 @@ test('stops when told to slow down or when it has asked enough, and keeps what i
   const fill = async (s, lines) => { n++; if (s.key === 'b') throw new SlowDown('asked to slow down'); return new Map(lines.map(([v, q]) => [v, { cut: 0, q }])); };
   await refreshDeals(stores, (s) => cards[s.key], known, { ...opt, fill });
   assert.deepEqual([n, known.a.off, known.c.off, known.b.slow, known.b.off], [3, {}, {}, true, { old: [0, 0, 0, 0.1] }]);
+  // Told to slow down halfway: what it found out by then is kept, and it goes on at the next scan.
+  const half = {};
+  let m = 0;
+  await refreshDeals([{ key: 'h' }], () => [card('pla', 20, { m: 'PLA' }), card('petg', 21, { m: 'PETG' })], half, { ...opt, fill: async (s, lines) => { if (++m === 5) throw new SlowDown('asked to slow down'); return new Map(lines.map(([v, q]) => [v, { cut: lines.length > 1 || q >= 4 ? 0.1 : 0, q }])); } });
+  assert.deepEqual([Object.keys(half.h.off), half.h.slow], [['pla|1|20'], true]);
   n = 0;
   const few = {};
   await refreshDeals(stores, (s) => cards[s.key], few, { ...opt, max: 2, fill: async (s, lines) => { n++; return new Map(lines.map(([v, q]) => [v, { cut: 0, q }])); } });

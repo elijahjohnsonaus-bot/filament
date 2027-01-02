@@ -1,10 +1,11 @@
 // What does a store take off when somebody buys more than one roll?
 //
 // "Buy 4 and save 15%" is mostly in the cart only, not in a store's price list. So this fills one checkout with ten
-// rolls of everything a store sells, reads what comes off each line and cancels it. A cart that full can earn more than
-// ten rolls would. So one product per deal is then asked about on its own: ten rolls, four, two and one.
-// Nothing is ever bought, and no name or address is sent. It's the same endpoint postage.mjs uses. Bambu Lab, Creality
-// and JB Hi-Fi have it on their product pages instead, so their own readers in stores/ take it from there.
+// rolls of everything a store sells and reads what comes off each line. A cart that full can earn more than ten rolls
+// would. So one product per deal is then asked about on its own: ten rolls, four, two and one.
+// Nothing is ever bought, and no name or address is sent: the checkouts are left alone and lapse. It's the same endpoint
+// postage.mjs uses, which allows about 100 calls an hour for all stores together. Bambu Lab, Creality and JB Hi-Fi have
+// it on their product pages instead, so their own readers in stores/ take it from there.
 import { SlowDown, callStore } from './assistant.mjs';
 import { ROLLS, packsFor, round2, wait } from './lib.mjs';
 import { canAsk } from './postage.mjs';
@@ -41,7 +42,6 @@ export function cutsIn(checkout) {
 // lines: [[variant id, how many], ...]
 async function fillCart(store, lines) {
   const c = await callStore(store.base, 'create_checkout', { checkout: { currency: 'AUD', line_items: lines.map(([id, quantity]) => ({ quantity, item: { id: `gid://shopify/ProductVariant/${id}` } })), context: CONTEXT } });
-  if (c?.id) await callStore(store.base, 'cancel_checkout', { id: c.id }).catch(() => {});
   if (!c?.line_items) throw new Error(`no checkout (${(c?.messages || []).map((m) => m.code).join(', ') || 'nothing came back'})`);
   return cutsIn(c);
 }
@@ -49,7 +49,11 @@ async function fillCart(store, lines) {
 // Finds a store's deals: { off: { product: [for 1, 2, 4 and 10 rolls, as a part of the price] }, asks }
 export async function askDeals(store, cards, { log = console.log, pause = PAUSE, fill = fillCart } = {}) {
   let asks = 0;
-  const ask = async (lines) => { if (asks++) await wait(pause); return fill(store, lines); };
+  const off = {};
+  const ask = async (lines) => {
+    if (asks) await wait(pause);
+    try { const r = await fill(store, lines); asks++; return r; } catch (e) { throw Object.assign(e, { off, asks }); }
+  };
   const items = new Map();
   for (const g of [...cards].sort((a, b) => a.pk - b.pk)) { const k = keyOf(g); if (idOf(g) && !g.n && !items.has(k)) items.set(k, { k, g, id: idOf(g), q: packs(g) }); }
   const all = [...items.values()];
@@ -68,7 +72,6 @@ export async function askDeals(store, cards, { log = console.log, pause = PAUSE,
     if (!deals.size) break; // nothing off its forty cheapest products, so there's nothing to find
   }
 
-  const off = {};
   const cost = (x) => x.g.pk * (1 - x.cut);
   const packed = (list) => (list[0].g.kg > 1.5 ? 1 : 0); // single rolls first
   const ranked = [...deals.values()].sort((a, b) => packed(a) - packed(b) || Math.min(...a.map(cost)) - Math.min(...b.map(cost)));
@@ -101,7 +104,7 @@ export async function askDeals(store, cards, { log = console.log, pause = PAUSE,
 // Which stores to ask, the ones with deals every day. `known` keeps { at, off, tried, slow } per store.
 export function dueForDeals(stores, cardsOf, known, now = Date.now()) {
   const hours = (t) => (now - Date.parse(t || 0)) / 36e5;
-  const turn = (r) => (!r ? 3 : hours(r.tried) < AGAIN.deals ? 0 : Object.keys(r.off || {}).length ? 2 : hours(r.at) > AGAIN.none ? 1 : 0);
+  const turn = (r) => (!r ? 3 : r.slow && hours(r.tried) > 0.5 ? 2 : hours(r.tried) < AGAIN.deals ? 0 : Object.keys(r.off || {}).length ? 2 : hours(r.at) > AGAIN.none ? 1 : 0);
   return stores.filter((s) => canAsk(s) && turn(known[s.key]) && cardsOf(s).length).map((s) => [s, known[s.key]])
     .sort(([, a], [, b]) => !!a?.slow - !!b?.slow || turn(b) - turn(a) || Date.parse(a?.tried || 0) - Date.parse(b?.tried || 0)).map(([s]) => s);
 }
@@ -116,6 +119,8 @@ export async function refreshDeals(stores, cardsOf, known, { log = console.log, 
     delete rec.slow;
     try { const r = await askDeals(s, cardsOf(s), { log, ...opt }); asks += r.asks; known[s.key] = { at: now, tried: now, off: r.off }; } catch (e) {
       log(`${s.key} deals: stopped, ${e.message}`);
+      asks += e.asks || 0;
+      if (!rec.at && Object.keys(e.off || {}).length) Object.assign(rec, { at: now, off: e.off }); // better than nothing
       if (e instanceof SlowDown) { rec.slow = true; break; }
     }
   }
