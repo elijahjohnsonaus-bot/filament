@@ -59,7 +59,8 @@ async function ask(store, order, log) {
   for (let i = 0; !way && !other && cid && i < 4; i++) { await wait(PAUSE); c = await callStore(store.base, 'get_checkout', { id: cid }); way = cheapest(c, kg); }
   if (cid) await callStore(store.base, 'cancel_checkout', { id: cid }).catch(() => {});
   say(way ? `$${way.cost} (${way.by})` : other ? `priced in ${c.currency}` : 'not offered');
-  return way?.cost ?? null;
+  const sum = (type) => (c?.totals || []).filter((t) => t.type === type).reduce((all, t) => all + t.amount, 0) / 100;
+  return way ? { cost: way.cost, paid: round2(sum('subtotal') + sum('items_discount') + sum('discount')) || p } : null;
 }
 
 const near = (a, b) => Math.abs(a - b) < 0.011;
@@ -71,11 +72,27 @@ export function limits(points, kg, price) {
   return [Math.min(least, most), most];
 }
 
+// An order's price is what's left to pay after money off for more rolls (card.q). That's what free postage goes by.
 export const ordersOf = (cards, rolls = ROLLS) => {
   const out = new Map();
-  for (const card of cards) for (const n of rolls) { const packs = packsFor(card.kg, n); const o = { card, packs, kg: round2(packs * card.kg), p: round2(packs * card.p) }; out.set(o.kg + '|' + o.p, o); }
+  for (const card of cards) for (const n of rolls) { const packs = packsFor(card.kg, n); const o = { card, packs, kg: round2(packs * card.kg), p: round2(packs * card.p * (1 - (card.q?.[ROLLS.indexOf(n)] || 0))) }; out.set(o.kg + '|' + o.p, o); }
   return [...out.values()];
 };
+
+// Until 2 January 2027 the answers had the full price of an order in them. Once a store's money off for more rolls is
+// known, put in what was paid. Where that's unclear the higher price stays, which can't make postage look too cheap.
+// The reduced orders are ones nobody asked about, so there's room for a few more questions.
+export function paidNotFull(rec, cards) {
+  for (const r of [rec, rec?.next]) {
+    if (!r?.points || r.paid) continue;
+    r.points = sorted(r.points.map(([kg, p, cost]) => {
+      const cuts = cards.flatMap((g) => ROLLS.map((n, i) => [packsFor(g.kg, n), g.q?.[i] || 0]).filter(([k]) => near(k * g.kg, kg) && near(k * g.p, p)).map(([, cut]) => cut));
+      return [kg, cuts.length ? round2(p * (1 - Math.min(...cuts))) : p, cost];
+    }));
+    r.paid = true;
+    if (cards.some((g) => g.q)) Object.assign(r, { done: false, asks: Math.min(r.asks || 0, ASKS_A_MONTH - 6) });
+  }
+}
 
 // The order to ask about next: at the weight where the most is still open, its cheapest first, then its dearest,
 // then halfway, which finds the price where free postage starts. Null when there's nothing left to learn.
@@ -111,9 +128,9 @@ export async function askStore(store, cards, { log = console.log, known = [], be
   const next = () => (before + asks < ASKS_A_MONTH / 2 && nextAsk(singles, points, asked)) || nextAsk(all, points, asked);
   for (let order; asks < max && missed < 3 && (order = next()); asks++) {
     for (const o of [...singles, ...all]) if (o.kg === order.kg && o.p === order.p) asked.add(o);
-    let cost;
-    try { cost = await askOne(store, order, log); } catch (e) { throw Object.assign(e, { points: sorted(points), asks }); }
-    if (cost == null) missed++; else { missed = 0; points.push([order.kg, order.p, cost]); }
+    let r;
+    try { r = await askOne(store, order, log); } catch (e) { throw Object.assign(e, { points: sorted(points), asks }); }
+    if (r == null) missed++; else { missed = 0; points.push([order.kg, r.paid ?? order.p, r.cost ?? r]); }
     await wait(pause);
   }
   return { points: sorted(points), asks, done: missed >= 3 || before + asks >= ASKS_A_MONTH || !next() };
@@ -141,13 +158,13 @@ export function postageFor(store, points, kg, price) {
 }
 
 // Writes the postage for 1, 2, 4 and 10 rolls on a card: po = [dollars or null, ...], pa = which of them are "about".
-// The card is in Australian dollars. `fx` is what one unit of the store's own currency is worth. What a store publishes
-// goes by what's left to pay after money off for more rolls (card.q). What its checkout said was for the full price.
+// The card is in Australian dollars. `fx` is what one unit of the store's own currency is worth. Free postage goes by
+// what's left to pay after money off for more rolls (card.q).
 export function addPostage(store, points, card, fx = 1) {
   delete card.po;
   delete card.pa;
   const each = fx === 1 ? card.p : round2(card.p / fx);
-  const all = ROLLS.map((n, i) => { const k = packsFor(card.kg, n); return postageFor(store, points, round2(k * card.kg), round2(k * each * (store.post ? 1 - (card.q?.[i] || 0) : 1))); });
+  const all = ROLLS.map((n, i) => { const k = packsFor(card.kg, n); return postageFor(store, points, round2(k * card.kg), round2(k * each * (1 - (card.q?.[i] || 0)))); });
   if (all.every((x) => !x)) return;
   card.po = all.map((x) => (x ? round2(x.cost * fx) : null));
   const about = all.flatMap((x, i) => (x?.about ? [i] : []));

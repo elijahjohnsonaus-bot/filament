@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SlowDown, callStore } from '../assistant.mjs';
-import { addPostage, canAsk, cheapest, dueStores, inItsMoney, ordersOf, packsFor, postageFor, refreshStore } from '../postage.mjs';
+import { addPostage, canAsk, cheapest, dueStores, inItsMoney, ordersOf, packsFor, paidNotFull, postageFor, refreshStore } from '../postage.mjs';
 import { asFeed, scanUcp } from '../stores/ucp.mjs';
 
 const quiet = () => {};
@@ -86,6 +86,26 @@ test('puts the postage for 1, 2, 4 and 10 rolls on a card', () => {
   const less = { ...card(1, 24), q: [0, 0.15, 0.25, 0.45] };
   addPostage({ post: { flat: 8, free: 77 } }, null, less);
   assert.deepEqual(less.po, [8, 8, 8, 0]);
+});
+
+test('free postage goes by what is left to pay after money off for more rolls', async () => {
+  // $7, free from $77 to pay. 15% off for four, 40% off for ten.
+  const q = [0, 0, 0.15, 0.4];
+  const cards = [18.95, 19.95, 22.95, 24.95].map((p) => ({ ...card(1, p), q }));
+  const full = { x: { points: [[1, 18.95, 7], [4, 75.8, 7], [4, 99.8, 0], [5, 77.95, 0], [10, 189.5, 0]], asks: 16, done: true } };
+  const old = { ...card(1, 19.95), q };
+  paidNotFull(full.x, [...cards, card(5, 77.95)]);
+  assert.deepEqual(full.x.points, [[1, 18.95, 7], [4, 64.43, 7], [4, 84.83, 0], [5, 77.95, 0], [10, 113.7, 0]]);
+  addPostage({}, full.x.points, old);
+  assert.deepEqual([old.po, old.pa], [[7, 7, 7, 0], [0, 1, 2]], 'four for $67.83 are not posted for free');
+  assert.deepEqual([full.x.done, full.x.asks], [false, 10], 'it may ask about the reduced orders');
+  const again = structuredClone(full.x);
+  paidNotFull(full.x, cards);
+  assert.deepEqual(full.x, again, 'only once');
+  const postage = {};
+  const ask = async (s, o) => ({ cost: o.p >= 77 ? 0 : 7, paid: o.p });
+  do await refreshStore({ key: 'x' }, cards, postage, { log: quiet, pause: 0, askOne: ask }); while (!postage.x.done);
+  for (const o of ordersOf(cards)) assert.ok(postageFor({}, postage.x.points, o.kg, o.p).cost >= (o.p >= 77 ? 0 : 7), `${o.kg} kg for $${o.p}`);
 });
 
 test('a store that charges in US dollars keeps its answers when the exchange rate moves', () => {

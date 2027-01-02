@@ -11,7 +11,7 @@ import { readDeals } from './deals.mjs';
 import { keepHistory } from './history.mjs';
 import { manualEbay } from './market.mjs';
 import { addDeals, refreshDeals } from './bulk.mjs';
-import { addPostage, canAsk, dueStores, inItsMoney, refreshStore } from './postage.mjs';
+import { addPostage, canAsk, dueStores, inItsMoney, paidNotFull, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
 import { scanShopify } from './stores/shopify.mjs';
 import { scanBambu } from './stores/bambu.mjs';
@@ -103,8 +103,13 @@ if (!results.some((r) => r.groups.length)) { console.error('Nothing scanned, lea
 const of = (s) => results.find((r) => r.meta.key === s.key);
 const cardsOf = (s) => inItsMoney(of(s).groups, of(s).meta.fx);
 state.deals ??= {};
-if (!args.includes('--no-postage')) {
-  await refreshDeals(stores.filter((x) => of(x).meta.ok), cardsOf, state.deals);
+const asking = !args.includes('--no-postage');
+if (asking) await refreshDeals(stores.filter((x) => of(x).meta.ok), cardsOf, state.deals);
+for (const s of stores.filter(canAsk)) {
+  for (const g of of(s).groups) addDeals(state.deals[s.key], g, of(s).meta.fx);
+  if (state.deals[s.key]?.at) paidNotFull(postage[s.key], cardsOf(s));
+}
+if (asking) {
   for (const s of dueStores(stores.filter((x) => of(x).meta.ok), cardsOf, postage)) {
     try { await refreshStore(s, cardsOf(s), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
   }
@@ -113,7 +118,7 @@ await keepHistory(dir, results);
 const posted = (g, i) => { const k = packsFor(g.kg, ROLLS[i]); return (k * g.p * (1 - (g.q?.[i] || 0)) + g.po[i]) / (k * g.kg); };
 for (const s of stores) {
   const r = of(s);
-  for (const g of r.groups) { if (canAsk(s)) addDeals(state.deals[s.key], g, r.meta.fx); addPostage(s, postage[s.key]?.points, g, r.meta.fx); }
+  for (const g of r.groups) addPostage(s, postage[s.key]?.points, g, r.meta.fx);
   if (s.kind !== 'overseas') continue;
   const all = r.groups.length;
   r.groups = r.groups.filter((g) => ROLLS.some((_, i) => g.po?.[i] != null && posted(g, i) <= OVERSEAS_MOST));
