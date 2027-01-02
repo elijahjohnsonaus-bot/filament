@@ -1,6 +1,6 @@
 // Bambu Lab's Australian store. Its product pages answer any visitor in AUD (only the home page
 // bounces overseas visitors), and carry every colour, its stock and the bulk-sale steps.
-import { NOT_BUYABLE, baseMaterial, cleanColour, finishesOf, getText, makeRow, parseWeight, wait } from '../lib.mjs';
+import { NOT_BUYABLE, ROLLS, baseMaterial, cleanColour, finishesOf, getText, makeRow, parseWeight, wait } from '../lib.mjs';
 import { findObject, flightRows, jsonLd, resolve, sitemapLocs } from './next.mjs';
 
 const WANTED = /(?:^|-)(?:pla|petg)(?:-|$)/;
@@ -30,11 +30,12 @@ export function bambuRows(store, handle, body) {
         store, title: `Bambu Lab ${name}`, rest: extra, colour: cleanColour(prop.color || prop.colour), base: baseMaterial(text), finish: finishesOf(text), d: 1.75, est,
         avail: !k.isSoldOut, refill, url: `${url}?id=${k.id}`, img: k.mediaFile?.url || '', brand: 'Bambu Lab',
       };
-      out.push(makeRow({ ...common, kg, price: now, was: now < list ? list : null }));
-      // Bulk sale: the best step is what you pay per roll once that many rolls are in the cart.
-      const best = (Array.isArray(k.gradientDiscountSkus) ? k.gradientDiscountSkus : [])
-        .map((g) => ({ n: Number(g.thresholdValue), each: Number(g.gradientDiscountPrice) })).filter((g) => g.n > 1 && g.each > 0 && g.each < now).sort((a, b) => a.each - b.each)[0];
-      if (best) out.push(makeRow({ ...common, kg: kg * best.n, price: best.each * best.n, was: list * best.n, note: `Buy ${best.n}+ rolls` }));
+      // Bulk sale: what you pay per roll once that many rolls are in the cart.
+      const steps = (Array.isArray(k.gradientDiscountSkus) ? k.gradientDiscountSkus : [])
+        .map((g) => ({ n: Number(g.thresholdValue), each: Number(g.gradientDiscountPrice) })).filter((g) => g.n >= 1 && g.each > 0 && g.each < now).sort((a, b) => a.each - b.each);
+      out.push(makeRow({ ...common, kg, price: now, was: now < list ? list : null, steps: steps.map((g) => [g.n, Math.round((1 - g.each / now) * 1e5) / 1e5]) }));
+      const best = steps[0];
+      if (best?.n > ROLLS.at(-1)) out.push(makeRow({ ...common, kg: kg * best.n, price: best.each * best.n, was: list * best.n, note: `Buy ${best.n}+ rolls` }));
     }
     return out.filter(Boolean);
   }

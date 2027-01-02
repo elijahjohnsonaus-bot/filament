@@ -4,6 +4,8 @@ import { findObject, flightRows, resolve, sitemapLocs } from './next.mjs';
 
 const WANTED = /(?:^|-)(?:pla|petg)(?:-|$)/;
 const SKIP = /plate|platform|dryer|build|board|storage|nozzle|test/;
+// "Buy 2, 10% off" as the page shows it
+const ladder = (body) => [...body.matchAll(/ladder-tier-threshold">\s*Buy (\d+)\s*<[\s\S]{0,300}?class="value">\s*([\d.]+)%/g)].map((m) => [+m[1], +m[2] / 100]);
 const num = (v) => (v && typeof v === 'object' ? Number(v.amount) : Number(v));
 
 export function crealityRows(store, handle, body) {
@@ -14,7 +16,7 @@ export function crealityRows(store, handle, body) {
   const cur = p.variants.nodes[0]?.price?.currencyCode;
   if (cur && cur !== 'AUD') throw new Error(`priced in ${cur}`);
   return normaliseProduct(store, {
-    title: p.title, vendor: 'Creality', product_type: 'Filament', tags: [], handle, options: [], image: p.featuredImage?.url || p.images?.nodes?.[0]?.url || '',
+    title: p.title, vendor: 'Creality', product_type: 'Filament', tags: [], handle, options: [], steps: ladder(body), image: p.featuredImage?.url || p.images?.nodes?.[0]?.url || '',
     variants: p.variants.nodes.map((v) => {
       const id = String(v.id || '').split('/').pop();
       return {

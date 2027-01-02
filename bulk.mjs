@@ -3,20 +3,22 @@
 // "Buy 4 and save 15%" is mostly in the cart only, not in a store's price list. So this fills one checkout with ten
 // rolls of everything a store sells, reads what comes off each line and cancels it. A cart that full can earn more than
 // ten rolls would. So one product per deal is then asked about on its own: ten rolls, four, two and one.
-// Nothing is ever bought, and no name or address is sent. It's the same endpoint postage.mjs uses.
+// Nothing is ever bought, and no name or address is sent. It's the same endpoint postage.mjs uses. Bambu Lab, Creality
+// and JB Hi-Fi have it on their product pages instead, so their own readers in stores/ take it from there.
 import { SlowDown, callStore } from './assistant.mjs';
-import { round2, wait } from './lib.mjs';
-import { ROLLS, canAsk, packsFor } from './postage.mjs';
+import { ROLLS, packsFor, round2, wait } from './lib.mjs';
+import { canAsk } from './postage.mjs';
 
 const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', currency: 'AUD', intent: 'Comparing the price of filament between stores before choosing one' };
 const LINES = 40; // products in one checkout
 const CARTS = 4; // full checkouts a store gets
-const DEALS = 3; // deals asked about on their own
+const DEALS = 5; // deals asked about on their own
 const ASKS_A_SCAN = 20;
 const PAUSE = 3000;
 const AGAIN = { deals: 18, none: 96 }; // hours until a store is asked again
 const BELIEVED = 5; // days. A deal nobody could check for that long may be over
 
+const kindOf = (g) => (g.m === 'PLA' || g.m === 'PETG' ? g.m : 'other');
 const pageOf = (g) => g.c[0][1].match(/\/products\/([^/?#]+)/)?.[1] || '';
 const idOf = (g) => g.c[0][1].match(/variant=(\d+)/)?.[1];
 const packs = (g) => ROLLS.map((n) => packsFor(g.kg, n));
@@ -48,31 +50,41 @@ export async function askDeals(store, cards, { log = console.log, pause = PAUSE,
   for (const g of [...cards].sort((a, b) => a.pk - b.pk)) { const k = keyOf(g); if (idOf(g) && !g.n && !items.has(k)) items.set(k, { k, g, id: idOf(g), q: packs(g) }); }
   const all = [...items.values()];
 
-  const deals = new Map(); // everything with the same part off is taken to be in the same deal
+  const deals = new Map(); // everything of one kind with the same part off is taken to be in the same deal
   for (let i = 0; i < CARTS && i * LINES < all.length; i++) {
     const part = all.slice(i * LINES, (i + 1) * LINES);
     const got = await ask(part.map((x) => [x.id, x.q.at(-1)]));
     for (const x of part) {
       Object.assign(x, { cut: 0, got: 0 }, got.has(x.id) && { cut: got.get(x.id).cut, got: got.get(x.id).q });
       if (x.cut < 0.01) continue;
-      const deal = `${Math.round(x.cut * 100)}|${x.q}`;
-      deals.set(deal, [...(deals.get(deal) || []), x]);
+      x.deal = `${Math.round(x.cut * 100)}|${x.q}`;
+      const key = `${x.deal}|${kindOf(x.g)}`;
+      deals.set(key, [...(deals.get(key) || []), x]);
     }
     if (!deals.size) break; // nothing off its forty cheapest products, so there's nothing to find
   }
 
   const off = {};
   const cost = (x) => x.g.pk * (1 - x.cut);
-  const ranked = [...deals.values()].sort((a, b) => Math.min(...a.map(cost)) - Math.min(...b.map(cost)));
+  const packed = (list) => (list[0].g.kg > 1.5 ? 1 : 0); // single rolls first
+  const ranked = [...deals.values()].sort((a, b) => packed(a) - packed(b) || Math.min(...a.map(cost)) - Math.min(...b.map(cost)));
+  const near = (a, b) => Math.abs(a - b) < 0.006;
+  const one = async (x, i) => (await ask([[x.id, x.q[i]]])).get(x.id)?.cut || 0;
+  const known = new Map();
   let same = true; // ten rolls of one product earn what a full cart does
   for (const list of ranked.slice(0, DEALS)) {
     const x = list.find((y) => y.got >= y.q.at(-1)) || list[0]; // one it has enough of
-    const cuts = [0, 0, 0, 0];
-    for (let i = 3; i >= 0; i--) {
-      cuts[i] = i < 3 && x.q[i] === x.q[i + 1] ? cuts[i + 1] : (await ask([[x.id, x.q[i]]])).get(x.id)?.cut || 0;
-      if (cuts[i] < 0.01) { cuts[i] = 0; break; } // fewer rolls won't earn more
+    let cuts = known.get(x.deal); // PETG with the same part off as the PLA: one question shows whether it's the same deal
+    const first = cuts?.findIndex(Boolean) ?? -1;
+    if (first < 0 || !near(await one(x, first), cuts[first])) {
+      cuts = [0, 0, 0, 0];
+      for (let i = 3; i >= 0; i--) {
+        cuts[i] = i < 3 && x.q[i] === x.q[i + 1] ? cuts[i + 1] : await one(x, i);
+        if (cuts[i] < 0.01) { cuts[i] = 0; break; } // fewer rolls won't earn more
+      }
+      known.set(x.deal, cuts);
     }
-    const alike = Math.abs(cuts[3] - x.cut) < 0.006;
+    const alike = near(cuts[3], x.cut);
     same &&= alike;
     if (cuts[3]) for (const y of list) off[y.k] = alike ? [...cuts.slice(0, 3), y.cut] : cuts;
     log(`${store.key} deals: ${x.q.map((q, i) => `${q} x ${x.g.kg} kg ${Math.round(cuts[i] * 100)}% off`).join(', ')} | ${list.length} products like ${x.g.t}`);

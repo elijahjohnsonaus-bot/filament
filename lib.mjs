@@ -494,7 +494,7 @@ export function normaliseProduct(store, p) {
       avail: Boolean(v.available),
       refill,
       url: v.url || `${store.base}/products/${p.handle}?variant=${v.id}`,
-      img, brand,
+      img, brand, steps: p.steps,
     });
     if (row) out.push(row);
   }
@@ -502,7 +502,13 @@ export function normaliseProduct(store, p) {
 }
 
 export const MAX_PACK_KG = 30;
-export function makeRow({ store, title, rest = [], colour = '', base, finish = [], d = null, kg, est = false, price, was = null, avail, refill = false, url, img = '', brand = '', note = '' }) {
+// How many rolls somebody can ask the app about. Four rolls of a 1 kg product is four packs, of a 5 kg pack it's one.
+export const ROLLS = [1, 2, 4, 10];
+export const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
+// "Buy 2, save 10%. Buy 8, save 25%" as the part that comes off for each of those: [[2, 0.1], [8, 0.25]] -> [0, 0.1, 0.1, 0.25]
+export const cutsFrom = (steps, kg) => ROLLS.map((n) => Math.max(0, ...(steps || []).filter(([from]) => packsFor(kg, n) >= from).map(([, off]) => off)));
+
+export function makeRow({ store, title, rest = [], colour = '', base, finish = [], d = null, kg, est = false, price, was = null, avail, refill = false, url, img = '', brand = '', note = '', steps }) {
   if (kg && kg > MAX_PACK_KG) return null; // trade pallets, not something you'd buy for home
   if (base === 'Other' && (est || !kg)) return null; // shirts, memory cards and other shop oddments
   const pk = kg ? price / kg : null;
@@ -511,6 +517,7 @@ export function makeRow({ store, title, rest = [], colour = '', base, finish = [
   return {
     s: store.key, t: title, rest: rest.filter(Boolean), c: colour, m: base, f: finish, d, kg: kg || null, e: est ? 1 : 0,
     p: round2(price), cp: was ? round2(was) : null, pk: pk == null ? null : round2(pk), a: avail ? 1 : 0, r: refill ? 1 : 0, u: url, i: img, b: brand, n: note,
+    ...(kg && steps?.length && { q: cutsFrom(steps, kg) }),
   };
 }
 

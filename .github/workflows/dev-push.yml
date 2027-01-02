@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node .dev-look.mjs
+      - run: node .dev-min.mjs elegoo-au siddament 3dbro jayo sunlu
