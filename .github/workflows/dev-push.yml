@@ -15,5 +15,5 @@ jobs:
         with:
           node-version: 24
       - run: mkdir -p out && git fetch -q --depth=1 origin data && git archive FETCH_HEAD | tar -x -C out
-      - run: node scan.mjs --dir out --only bambu-au,creality-au,jbhifi --no-postage
-      - run: node .dev-show.mjs bambu-au creality-au jbhifi
+      - run: node scan.mjs --dir out --only bambu-au,creality-au --force --no-postage
+      - run: node .dev-show.mjs bambu-au creality-au
