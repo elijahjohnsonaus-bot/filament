@@ -16,7 +16,7 @@ const SETTLE = 75e3; // by then the app shows the new prices everywhere, so a ta
 export async function appCode(file = new URL('./public/index.html', import.meta.url)) {
   const code = (await readFile(file, 'utf8')).split('// <match>')[1]?.split('// </match>')[0];
   if (!code) throw new Error("the app's matching code isn't where it should be");
-  return new Function(`${code}\nreturn { MARKET, cents, filters, itemKey, lookUp, money, packText, prepare, priceLine };`)();
+  return new Function(`${code}\nreturn { MARKET, cents, filters, find, itemKey, lookUp, money, order, packText, prepare, priceLine };`)();
 }
 
 // Whether to speak up about one alert. `hit` is the cheapest thing it finds now, `was` is what the phone was last told:

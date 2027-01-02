@@ -80,8 +80,10 @@ ul{list-style:none}
 .seg button{padding:6px 12px;border-radius:7px;font-size:15px;font-weight:600;color:var(--mute);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--page)}
 .sort select{height:40px;max-width:100%;padding:0 30px 0 2px;border:0;border-radius:8px;background:transparent;font-size:15px;font-weight:600;-webkit-appearance:none;appearance:none;text-align:right}
-.sort{position:relative;min-width:0}
-.post{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;color:var(--mute)}
+.sort{position:relative;flex:none}
+.amount{display:flex;align-items:center;gap:10px;min-width:0;font-size:15px;color:var(--mute)}
+.amount .seg{min-width:0}
+.amount button{flex:0 1 auto;width:44px;min-width:26px;padding:8px 0;text-align:center}
 .sort::after{content:"";position:absolute;right:10px;top:16px;width:7px;height:7px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);pointer-events:none}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pills button{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;border-radius:8px;background:var(--wash);font-size:15px}
@@ -123,7 +125,7 @@ ul{list-style:none}
 .gap+.row{border-top:0}
 
 /* Deals: a list of links, nothing to filter */
-.on-deals :is(.find,.mats,#side,#dots,.tools,#post,#pills,.sum,#more){display:none}
+.on-deals :is(.find,.mats,#side,#dots,.tools,#pills,.sum,#tip,#more){display:none}
 .on-deals .top{box-shadow:0 1px 0 var(--band)}
 .deal{grid-template-columns:minmax(0,1fr) auto;color:inherit;text-decoration:none}
 .deal .shop{color:var(--accent)}
@@ -141,7 +143,7 @@ ul{list-style:none}
 .cols a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:9px;background:var(--wash);color:var(--ink);text-decoration:none;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .cols i{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--rim)}
 .small{font-size:15px;color:var(--mute);margin-top:10px}
-.fewer{margin-top:4px}
+.tip{margin-top:4px}
 .sums{border-collapse:collapse;font-size:15px;font-feature-settings:"tnum"}
 .sums th,.sums td{padding:5px 22px 5px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line);white-space:nowrap}
 .sums thead th{color:var(--mute)}
@@ -221,7 +223,7 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
 .al-list .opt{margin-top:6px}
 .tell{display:flex;align-items:center;gap:8px;margin-top:16px;padding:6px 0;color:var(--accent);font-weight:650}
 .tell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
-@media (max-width:389px){.tools{gap:8px}.tools .seg button{padding-inline:9px}.sort select{padding-right:22px}.sort::after{right:4px}}
+@media (max-width:429px){.tools,.amount{gap:8px}.sort select{padding-right:22px}.sort::after{right:4px}}
 @media (max-width:379px){.views{gap:0}.views button{padding-inline:10px}}
 @media (max-width:479px){.four .views{gap:0}.four .views button{padding-inline:9px;font-size:15px}.four .views b{margin-left:4px}}
 @media (max-width:399px){.four .mark{font-size:26px}.four .mark i{width:17px;height:17px;border-width:5px}.four .views button{padding-inline:7px}}
@@ -266,16 +268,15 @@ dialog::backdrop{background:rgb(15 9 30/.55)}
   <div>
     <div class="slide dots" id="dots" role="group" aria-label="Colour"></div>
     <div class="tools">
-      <div class="seg" id="size" role="group" aria-label="Pack size"></div>
+      <div class="amount"><span id="rolls-l">Rolls</span><div class="seg" id="rolls" role="group" aria-labelledby="rolls-l"></div></div>
       <label class="sort"><span class="sr">Sort by</span><select id="sort">
         <option value="pk">Cheapest per kg</option><option value="pay">Least to pay</option><option value="off">Biggest saving</option>
       </select></label>
     </div>
-    <div class="post" id="post"><span id="post-l">Postage for</span><div class="seg" id="rolls" role="group" aria-labelledby="post-l"></div></div>
     <div class="note" id="note" hidden></div>
     <div class="pills" id="pills" hidden></div>
     <p class="sum" aria-live="polite"><strong id="count">Loading prices</strong><button type="button" class="link" id="status" hidden></button></p>
-    <p class="small fewer" id="fewer" hidden></p>
+    <p class="small tip" id="tip" hidden></p>
     <ul class="list" id="list"></ul>
     <button type="button" class="more" id="more" hidden>Show more</button>
     <footer>
@@ -309,7 +310,6 @@ const PRICE_URLS = ['prices.json', 'https://raw.githubusercontent.com/elijahjohn
 const PAGE = 40;
 const FAMILIES = [['K', 'Black', '#17181b'], ['W', 'White', '#f6f6f3'], ['S', 'Grey and silver', '#9a9da4'], ['R', 'Red', '#d3262b'], ['O', 'Orange', '#f0761e'], ['Y', 'Yellow and gold', '#f4cd1c'], ['G', 'Green', '#2f9a4b'],
   ['B', 'Blue', '#2165c9'], ['V', 'Purple', '#7a45b8'], ['P', 'Pink', '#f283b0'], ['N', 'Brown and beige', '#8a6244'], ['C', 'Clear and natural', 'clear'], ['M', 'More than one colour', 'many']];
-const SIZES = [['', 'Any size'], ['one', 'Small'], ['bulk', 'Bulk']];
 const KINDS = [['brand', "Brands' own stores"], ['shop', 'Australian shops'], ['overseas', 'Shipped from overseas']];
 // Brands that also sell on eBay and Amazon here. A shop's own brand doesn't, so there's nothing to look up.
 const ON_MARKETS = new Set(['Bambu Lab', 'Creality', 'SUNLU', 'eSUN', 'Polymaker', 'ELEGOO', 'JAYO', 'Anycubic', 'Flashforge', 'Geeetech', 'Kingroon', 'QIDI', 'Snapmaker', 'Overture', 'ERYONE', 'AMOLEN', 'ZIRO', 'iSANMATE', 'TECBEARS', 'HATCHBOX', 'Sovol', 'GIANTARM', 'TINMORRY', 'R3D', 'Voxelab', 'CC3D', 'Inslogic']);
@@ -318,12 +318,13 @@ const MANY = ['#d3262b', '#f0761e', '#f4cd1c', '#2f9a4b', '#2165c9', '#7146b6'];
 // <match>
 // Which products fit, what they cost and how that's put into words. alerts.mjs runs this part as well, straight from
 // this file, so a price alert finds exactly what the app would show.
-const ROLLS = [1, 2, 4, 10]; // the order sizes the scanner finds postage for (postage.mjs)
-const BULK = 3; // kg. Anything lighter is a small pack: a roll, or two of them in a box
+const ROLLS = [1, 2, 4, 10]; // how many somebody wants. The scanner finds the postage for these (postage.mjs)
+const MOST = { 1: 1.5, 2: 2.5, 4: 5.5, 10: Infinity }; // kg: the biggest pack that's still about that many rolls
 const MARKET = { ebay: 'eBay', ali: 'AliExpress' }; // views whose prices already include postage
-const DEFAULTS = { m: [], b: [], f: [], s: [], size: '', sort: 'pk', dia: '1.75', spool: '', sale: false, rolls: 1 };
+const DEFAULTS = { m: [], b: [], f: [], s: [], sort: 'pk', dia: '1.75', spool: '', sale: false, rolls: 1, bare: false }; // bare: prices without postage
 const money = (n) => '$' + n.toFixed(2).replace(/\.00$/, '');
 const weight = (kg) => (kg < 1 ? Math.round(kg * 1000) + ' g' : +kg.toFixed(2) + ' kg');
+const howMany = (n) => (n === 1 ? '1 roll' : n === 10 ? '10 rolls or more' : `${n} rolls`);
 const plain = (s) => String(s || '').toLowerCase().replace(/\bgray\b/g, 'grey').replace(/\bcolor\b/g, 'colour');
 const cents = (n) => Math.round(n * 100) / 100;
 
@@ -332,7 +333,10 @@ function filters(from) {
   const F = { ...DEFAULTS, q: '', col: '', item: '', itemName: '' };
   for (const k of Object.keys(F)) if (typeof from?.[k] === typeof F[k]) F[k] = from[k];
   for (const k of ['m', 'b', 'f', 's']) F[k] = new Set(Array.isArray(F[k]) ? F[k] : []);
-  if (!ROLLS.includes(F.rolls)) F.rolls = 0;
+  // Until January 2027 the pack size was a setting of its own, and 0 rolls meant no postage.
+  if (from?.rolls === 0) F.bare = true;
+  if (!ROLLS.includes(F.rolls)) F.rolls = 1;
+  if (from?.size) F.rolls = from.size === 'bulk' ? 10 : Math.min(F.rolls, 2);
   return F;
 }
 
@@ -342,7 +346,7 @@ function lineKey(g) {
   if (!g.b) return '';
   const own = new Set(plain(g.b).split(/\s+/));
   const words = [...new Set(plain(g.t).replace(/[^a-z0-9+]+/g, ' ').trim().split(' '))].filter((w) => !own.has(w) && !SKIP_WORDS.has(w) && !/^v\d/.test(w)).sort();
-  return words.length ? [g.b, words.join(' '), g.m, g.r ? 1 : 0, g.kg < BULK ? 0 : 1].join('|') : '';
+  return words.length ? [g.b, words.join(' '), g.m, g.r ? 1 : 0, g.kg < 3 ? 0 : 1].join('|') : ''; // a big box is another thing to buy
 }
 function prepare(groups, where) {
   for (const g of groups) {
@@ -350,19 +354,19 @@ function prepare(groups, where) {
     g.off = g.cp > g.p ? 1 - g.p / g.cp : 0;
     g.hay = plain([g.t, g.b, g.m, g.f.join(' '), g.o, where(g), g.r ? 'refill' : ''].join(' '));
     g.key = lineKey(g);
-    g.id = g.key || [g.s, plain(g.t), g.r ? 1 : 0, g.kg < BULK ? 0 : 1].join('|'); // what an alert for one product goes by
+    g.id = g.key || [g.s, plain(g.t), g.r ? 1 : 0, g.kg < 3 ? 0 : 1].join('|'); // what an alert for one product goes by
   }
   return groups;
 }
 
-// What you'd pay for this many rolls: q packs for p dollars, sh postage (null when nobody knows, undefined when
-// postage is off), pk per kg all up. Four rolls is four 1 kg packs, but a single 5 kg pack.
+// What you'd pay for this many rolls: q packs for p dollars, sh postage (null when nobody knows, undefined when it's
+// left out), pk per kg all up. Four rolls is four 1 kg packs, but a single 5 kg pack.
 const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
-function order(g, rolls, view) {
+function order(g, { rolls, bare }, view) {
   if (MARKET[view]) return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk };
-  if (!rolls) return { q: 1, p: g.p, pk: g.pk };
-  const i = ROLLS.indexOf(rolls);
   const q = packsFor(g.kg, rolls);
+  if (bare) return { q, p: q * g.p, pk: g.pk };
+  const i = ROLLS.indexOf(rolls);
   const sh = g.po?.[i] ?? null;
   return { q, p: q * g.p, sh, about: !!g.pa?.includes(i), pk: sh ? (q * g.p + sh) / (q * g.kg) : g.pk };
 }
@@ -374,7 +378,7 @@ function fits(g, F, view, skip) {
   if (skip !== 'f' && F.f.size && ![...F.f].every((f) => g.f.includes(f))) return false;
   if (view === 'shops' && skip !== 's' && F.s.size && !F.s.has(g.s)) return false;
   if (F.dia && g.d && String(g.d) !== F.dia) return false;
-  if (F.size && (F.size === 'bulk') !== (g.kg >= BULK)) return false;
+  if (g.kg > MOST[F.rolls]) return false;
   if (F.spool === 'spool' && g.r) return false;
   if (F.spool === 'refill' && !g.r) return false;
   if (F.sale && g.off < 0.05) return false;
@@ -394,7 +398,7 @@ function hits(g, F, words) {
 function find(groups, F, view) {
   const words = wordsOf(F.q);
   const out = [];
-  for (const g of groups) { if (!fits(g, F, view)) continue; const c = hits(g, F, words); if (c.length) out.push({ g, c, o: order(g, F.rolls, view) }); }
+  for (const g of groups) { if (!fits(g, F, view)) continue; const c = hits(g, F, words); if (c.length) out.push({ g, c, o: order(g, F, view) }); }
   const pay = (r) => r.o.p + (r.o.sh || 0);
   const by = { pk: () => 0, pay: (a, b) => pay(a) - pay(b), off: (a, b) => b.g.off - a.g.off }[F.sort] || (() => 0);
   // Without its postage a price isn't comparable, so those go last.
@@ -434,7 +438,7 @@ const postText = (o) => (o.sh == null ? 'not known' : o.sh ? (o.about ? 'about '
 function packText(g, o) {
   const one = Math.abs(g.kg - 1) < 0.001;
   const w = weight(g.kg);
-  if (o.sh === undefined && one) return [g.r ? '1 kg refill' : '1 kg roll'];
+  if (o.sh === undefined && one && o.q === 1) return [g.r ? '1 kg refill' : '1 kg roll'];
   const what = o.q > 1 ? `${o.q} × ${w}${g.r ? ' refills' : ''}` : g.r ? (one ? '1 kg refill' : `${w} of refills`) : w;
   const text = `${what} for ${money(o.p)}`;
   return o.sh === undefined ? [text] : o.sh === null ? [text, 'plus postage'] : [text, `${o.sh ? '+ ' : ''}${postText(o)} postage`];
@@ -637,7 +641,7 @@ function detail(r, id) {
   const shop = market || s?.name || 'the store';
   const facts = [];
   const price = `${money(g.p)} for ${weight(g.kg)}${!market && g.cp ? `, down from ${money(g.cp)}` : ''}`;
-  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, n, S.view) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
+  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, { rolls: n }, S.view) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
   const sh = market ? g.sh : sums[0].sh;
   const where = S.view === 'ali' ? 'Australia' : '2527'; // AliExpress only says what it costs per country
   facts.push(sh == null ? `${price}. ${market ? "Postage wasn't shown, so add it yourself." : "Postage to 2527 isn't known, so check it at the checkout."}`
@@ -654,8 +658,8 @@ function detail(r, id) {
     g.i ? h('img', { src: picture(safe(g.i)), alt: '', width: 84, height: 84, loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (e) => e.target.remove() }) : null,
     h('div', null, facts.map((t) => h('p', null, t)))));
   if (sh != null && sums.length > 1) {
-    box.append(h('h3', null, 'Posted to 2527'), h('table', { class: 'sums' }, h('thead', null, h('tr', null, h('th', null, 'If you buy'), h('th', null, 'Postage'), h('th', null, 'Per kg, posted'))),
-      h('tbody', null, sums.map((x) => h('tr', { 'aria-current': x.q === r.o.q && S.rolls ? 'true' : null }, h('th', { scope: 'row' }, x.q), h('td', null, postText(x)), h('td', null, x.sh == null ? '' : money(x.pk)))))),
+    box.append(h('h3', null, 'Posted to 2527'), h('table', { class: 'sums' }, h('thead', null, h('tr', null, h('th', null, g.kg > 1.5 ? 'Packs' : 'Rolls'), h('th', null, 'Postage'), h('th', null, 'Per kg, posted'))),
+      h('tbody', null, sums.map((x) => h('tr', { 'aria-current': x.q === r.o.q && !S.bare ? 'true' : null }, h('th', { scope: 'row' }, x.q), h('td', null, postText(x)), h('td', null, x.sh == null ? '' : money(x.pk)))))),
       h('p', { class: 'small' }, s?.post === 'page' ? `From ${shop}'s delivery page.` : `Looked up at ${shop}'s checkout${s?.post ? ' ' + ago(s.post) : ''}.`));
   }
 
@@ -669,12 +673,12 @@ function detail(r, id) {
   }
   if (g.z) box.append(h('p', { class: 'small' }, `${count(g.z, 'other colour')} ${g.z === 1 ? 'is' : 'are'} sold out.`));
   if (!market) { const old = h('div'); box.append(old); drawPast(g, old); }
-  if (!market) box.append(h('button', { type: 'button', class: 'tell', onclick: () => openAlerts({ item: g.id, itemName: g.b && !g.hay.startsWith(plain(g.b)) ? `${g.b} ${g.t}` : g.t, rolls: S.rolls, ...(S.col && { col: S.col }) }) }, bell(), 'Tell me if it gets cheaper'));
+  if (!market) box.append(h('button', { type: 'button', class: 'tell', onclick: () => openAlerts({ item: g.id, itemName: g.b && !g.hay.startsWith(plain(g.b)) ? `${g.b} ${g.t}` : g.t, rolls: S.rolls, ...(S.bare && { bare: true }), ...(S.col && { col: S.col }) }) }, bell(), 'Tell me if it gets cheaper'));
 
   if (!market && g.key) {
     const best = new Map();
     const cost = (x) => (x.o.sh === null ? 1e6 : 0) + x.o.pk;
-    for (const e of LINES.get(g.key) || []) { const x = { g: e, o: order(e, S.rolls, S.view) }; if (e.s !== g.s && !(best.has(e.s) && cost(best.get(e.s)) <= cost(x))) best.set(e.s, x); }
+    for (const e of LINES.get(g.key) || []) { const x = { g: e, o: order(e, S, S.view) }; if (e.s !== g.s && !(best.has(e.s) && cost(best.get(e.s)) <= cost(x))) best.set(e.s, x); }
     const others = [...best.values()].sort((a, b) => cost(a) - cost(b)).slice(0, 6);
     if (others.length) box.append(h('h3', null, 'The same filament elsewhere'), h('ul', { class: 'also' }, others.map((x) => h('li', null, h('a', { href: linkOf(x.g, x.g.c[0]), target: '_blank', rel: 'noopener' },
       h('span', null, STORE[x.g.s]?.name, h('em', null, units(packText(x.g, x.o), x.g.c.length > 1 ? count(x.g.c.length, 'colour') : x.g.c[0][0]))), h('b', null, `${money(x.o.pk)}/kg`))))));
@@ -700,9 +704,7 @@ function drawControls() {
   const at = $('dots').scrollLeft;
   press($('dots'), FAMILIES, (v) => S.col === v, (v) => { S.col = S.col === v ? '' : v; }, (c) => h('i', { bg: dot(c) }));
   $('dots').scrollLeft = at;
-  press($('size'), SIZES, (v) => S.size === v, (v) => { S.size = v; });
-  press($('rolls'), [[0, 'Off', 'No postage'], ...ROLLS.map((n) => [n, n === 1 ? '1 roll' : String(n), count(n, 'roll')])], (v) => S.rolls === v, (v) => { S.rolls = v; });
-  $('post').hidden = Boolean(MARKET[S.view]);
+  press($('rolls'), ROLLS.map((n) => [n, n === 10 ? '10+' : String(n), howMany(n)]), (v) => S.rolls === v, (v) => { S.rolls = v; });
   $('sort').value = S.sort;
 }
 
@@ -743,9 +745,10 @@ function buildFilters() {
   const ranked = (o) => Object.keys(o).sort((a, b) => (a === '-') - (b === '-') || o[b] - o[a]);
   FACETS.length = 0;
   const sale = h('input', { type: 'checkbox', onchange: () => { S.sale = sale.checked; change(); } });
-  FACETS.push(() => { sale.checked = S.sale; });
+  const bare = h('input', { type: 'checkbox', onchange: () => { S.bare = bare.checked; change(); } });
+  FACETS.push(() => { sale.checked = S.sale; bare.checked = S.bare; });
   $('filters').replaceChildren(
-    h('section', { class: 'fs' }, h('label', { class: 'opt' }, sale, h('span', null, 'Only reduced prices'))),
+    h('section', { class: 'fs' }, h('label', { class: 'opt' }, sale, h('span', null, 'Only reduced prices')), h('label', { class: 'opt' }, bare, h('span', null, 'Leave postage out of the prices'))),
     choice('Spool', 'spool', [['', 'Either'], ['spool', 'On a spool'], ['refill', 'Refill']]),
     choice('Diameter', 'dia', [['1.75', '1.75 mm'], ['2.85', '2.85 mm'], ['', 'Any']]),
     facet('b', 'Brand', ranked(n.b).map((b) => [b, b === '-' ? 'No brand given' : b]), { limit: 8 }),
@@ -755,7 +758,7 @@ function buildFilters() {
 const wide = matchMedia('(min-width:960px)');
 function placeFilters() { (wide.matches ? $('side') : $('sheetbody')).append($('filters')); if (wide.matches && $('sheet').open) $('sheet').close(); }
 
-function clearAll() { for (const k of ['m', 'b', 'f', 's']) S[k].clear(); Object.assign(S, { dia: '1.75', spool: '', sale: false, size: '', col: '', q: '', item: '', itemName: '' }); $('q').value = ''; change(); }
+function clearAll() { for (const k of ['m', 'b', 'f', 's']) S[k].clear(); Object.assign(S, { dia: '1.75', spool: '', sale: false, bare: false, col: '', q: '', item: '', itemName: '' }); $('q').value = ''; change(); }
 function drawPills() {
   const on = [];
   const add = (label, off) => on.push(h('button', { type: 'button', 'aria-label': `Remove ${label}`, onclick: () => { off(); change(); } }, label, h('i', { class: 'x' })));
@@ -766,11 +769,12 @@ function drawPills() {
   if (S.view === 'shops') for (const s of S.s) add(STORE[s]?.name || s, () => S.s.delete(s));
   if (S.spool) add(S.spool === 'refill' ? 'Refill' : 'On a spool', () => { S.spool = ''; });
   if (S.sale) add('Reduced', () => { S.sale = false; });
+  if (S.bare) add('Without postage', () => { S.bare = false; });
   if (S.dia !== '1.75') add(S.dia ? S.dia + ' mm' : 'Any diameter', () => { S.dia = '1.75'; });
   if (on.length > 1) on.push(h('button', { type: 'button', class: 'clear', onclick: clearAll }, 'Clear all'));
   $('pills').hidden = !on.length;
   $('pills').replaceChildren(...on);
-  const n = S.b.size + S.f.size + (S.view === 'shops' ? S.s.size : 0) + (S.spool ? 1 : 0) + (S.sale ? 1 : 0) + (S.dia !== '1.75' ? 1 : 0);
+  const n = S.b.size + S.f.size + (S.view === 'shops' ? S.s.size : 0) + (S.spool ? 1 : 0) + (S.sale ? 1 : 0) + (S.bare ? 1 : 0) + (S.dia !== '1.75' ? 1 : 0);
   $('fnum').hidden = !n;
   $('fnum').textContent = n;
 }
@@ -863,9 +867,9 @@ if (!Array.isArray(AL.list)) AL.list = [];
 
 function bell() { const s = $('bell').firstElementChild.cloneNode(true); return s; }
 function defOf(F) {
-  const out = { rolls: F.rolls };
+  const out = { rolls: F.rolls, ...(F.bare && { bare: true }) };
   for (const k of ['m', 'b', 'f', 's']) if (F[k].size && (k !== 's' || S.view === 'shops')) out[k] = [...F[k]];
-  for (const k of ['size', 'spool', 'col', 'item', 'itemName', 'sale']) if (F[k]) out[k] = F[k];
+  for (const k of ['spool', 'col', 'item', 'itemName', 'sale']) if (F[k]) out[k] = F[k];
   if (F.q.trim()) out.q = F.q.trim();
   if (F.dia !== DEFAULTS.dia) out.dia = F.dia;
   return out;
@@ -873,13 +877,13 @@ function defOf(F) {
 function nameOf(f) {
   const or = (list, say = (x) => x) => (list || []).map(say).join(' or ');
   const all = [f.itemName, or(f.b, (b) => (b === '-' ? 'No brand given' : b)), or(f.m), ...(f.f || []), f.q && `“${f.q}”`, f.col && FAMILIES.find((x) => x[0] === f.col)?.[1], f.spool && (f.spool === 'refill' ? 'Refill' : 'On a spool'),
-    f.size && (f.size === 'one' ? 'Small packs' : 'Bulk packs'), f.sale && 'Reduced', f.dia != null && (f.dia ? f.dia + ' mm' : 'Any diameter'), or(f.s, (s) => STORE[s]?.name || s)].filter(Boolean);
+    f.sale && 'Reduced', f.dia != null && (f.dia ? f.dia + ' mm' : 'Any diameter'), or(f.s, (s) => STORE[s]?.name || s)].filter(Boolean);
   const name = all.join(', ') || 'Any filament';
   return name.length > 150 ? name.slice(0, 149) + '…' : name;
 }
 const everywhere = () => ({ shops: D.groups, ebay: E && !E.byHand ? E.groups : [], ali: A?.groups || [] });
 const placeOf = (r) => (MARKET[r.view] ? 'on ' + MARKET[r.view] : 'at ' + (STORE[r.g.s]?.name || r.g.s));
-const posted = (f) => (!f.rolls ? 'before postage' : f.rolls > 1 ? `with postage for ${f.rolls} rolls` : 'with postage');
+const posted = (f) => { const { bare, rolls } = filters(f); return `${bare ? 'before' : 'with'} postage, for ${howMany(rolls)}`; };
 // The next round number that's at least 2% less.
 const lower = (pk) => { const step = pk > 30 ? 1 : 0.5; return Math.floor((pk * 0.98) / step) * step; };
 
@@ -1003,10 +1007,7 @@ function paint(from, to) {
 }
 // Something that's only sold in another pack size is still in stock, so say that.
 function nothing() {
-  const size = S.size;
-  S.size = '';
-  const other = size ? results() : [];
-  S.size = size;
+  const [n, other] = ROLLS.filter((x) => x > S.rolls).map((x) => [x, find(rows(), { ...S, rolls: x }, S.view)]).find((x) => x[1].length) || [0, []];
   const say = (title, text, label, onclick) => h('li', { class: 'empty' }, h('h2', null, title), h('p', null, text), h('button', { type: 'button', class: 'go', onclick }, label));
   if (!other.length) {
     const li = say('Nothing in stock matches', 'Try a shorter search or fewer filters.', 'Clear everything', clearAll);
@@ -1015,13 +1016,17 @@ function nothing() {
   }
   const kg = [...new Set(other.map((r) => r.g.kg))].sort((x, y) => x - y).map(weight);
   const sizes = kg.length > 3 ? `${kg[0]} to ${kg.at(-1)}` : kg.join(' and ');
-  return say(size === 'one' ? 'Only in bigger packs' : 'Only in smaller packs', `In stock in ${sizes} packs.`, `Show ${count(other.length, 'product')}`, () => { S.size = ''; change(); });
+  return say('Only in bigger packs', `In stock in ${sizes} packs.`, `Show ${count(other.length, 'product')}`, () => { S.rolls = n; change(); });
 }
-// The big boxes are nearly always the cheapest per kg. Somebody who only wants a roll or two shouldn't have to scroll past them.
-function drawSmall() {
-  const r = !S.size && S.sort === 'pk' && list[0]?.g.kg >= BULK && list.find((x) => x.g.kg < BULK && x.o.sh !== null);
-  $('fewer').hidden = !r;
-  if (r) $('fewer').replaceChildren('Only want a roll or two? ', h('button', { type: 'button', class: 'link', onclick: () => { S.size = 'one'; change(); } }, `${r.g.t} is ${money(cents(r.o.pk))} per kg`));
+// More rolls usually cost less per kg. Where that's at least a tenth, say so, or nobody would know.
+function drawTip() {
+  let tip;
+  if (S.sort === 'pk' && list.length) for (const n of ROLLS.filter((x) => x > S.rolls)) {
+    const [r] = find(rows(), { ...S, rolls: n }, S.view);
+    if (r && r.o.sh !== null && r.o.pk < list[0].o.pk * 0.9) { tip = { n, r }; break; }
+  }
+  $('tip').hidden = !tip;
+  if (tip) $('tip').replaceChildren(`Cheaper if you buy ${tip.n === 10 ? '10+' : tip.n}: `, h('button', { type: 'button', class: 'link', onclick: () => { S.rolls = tip.n; change(); } }, `${tip.r.g.t}, ${money(cents(tip.r.o.pk))} per kg`));
 }
 function drawList() {
   list = results();
@@ -1030,7 +1035,7 @@ function drawList() {
   $('fdone').textContent = list.length ? `Show ${count(list.length, 'product')}` : 'Nothing matches';
   $('more').hidden = shown >= list.length;
   if (!list.length && rows().length) $('list').append(nothing());
-  drawSmall();
+  drawTip();
   $('out').replaceChildren(...searchLinks().map(([n, u]) => h('a', { href: u, target: '_blank', rel: 'noopener' }, n)));
 }
 function draw() {

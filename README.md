@@ -16,7 +16,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 
 ## How postage works
 
-- The app shows it for 1, 2, 4 or 10 rolls. Four rolls means four 1 kg packs, or one 5 kg pack.
+- In the app you pick how many rolls you want: 1, 2, 4, or 10 and more. It shows the packs that fit, with the postage for that many. Four rolls means four 1 kg packs, two of 2 kg, or one 5 kg pack.
 - Only some order sizes are asked about. The rest are worked out from those: postage doesn't drop when an order gets heavier, or rise when it gets dearer. When that leaves room for doubt the app says "about", and uses the dearer end.
 - Bambu Lab AU, Creality AU and 3D Printer Gear can't be asked this way. Neither can 3D Makers Australia or Spool3D. Their own delivery rules are copied into `stores.json` (`post`), and the weekly check looks whether their pages still say the same. `about` marks a rule whose page leaves some doubt for 2527.
 - A store that charges in US dollars is asked, and remembered, in US dollars. Only the app's prices are converted, at the day's rate.
