@@ -12,7 +12,7 @@ import { canAsk } from './postage.mjs';
 
 const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', currency: 'AUD', intent: 'Comparing the price of filament between stores before choosing one' };
 const LINES = 40; // products in one checkout
-const CARTS = 4; // full checkouts a store gets
+const CARTS = 4; // full checkouts a store gets in a row
 const DEALS = 5; // deals asked about on their own
 const ASKS_A_SCAN = 45;
 const PAUSE = 3000;
@@ -56,20 +56,29 @@ export async function askDeals(store, cards, { log = console.log, pause = PAUSE,
   };
   const items = new Map();
   for (const g of [...cards].sort((a, b) => a.pk - b.pk)) { const k = keyOf(g); if (idOf(g) && !g.n && !items.has(k)) items.set(k, { k, g, id: idOf(g), q: packs(g) }); }
-  const all = [...items.values()];
 
+  // Full carts, single rolls and packs apart. Some stores only give the best of their deals to a cart, so whatever had
+  // nothing off goes in another cart without the rest, until nothing comes off any more.
   const deals = new Map(); // everything of one kind with the same part off is taken to be in the same deal
-  for (let i = 0; i < CARTS && i * LINES < all.length; i++) {
-    const part = all.slice(i * LINES, (i + 1) * LINES);
-    const got = await ask(part.map((x) => [x.id, x.q.at(-1)]));
-    for (const x of part) {
-      Object.assign(x, { cut: 0, got: 0 }, got.has(x.id) && { cut: got.get(x.id).cut, got: got.get(x.id).q });
-      if (x.cut < 0.01) continue;
-      x.deal = `${Math.round(x.cut * 100)}|${x.q}`;
-      const key = `${x.deal}|${kindOf(x.g)}`;
-      deals.set(key, [...(deals.get(key) || []), x]);
+  for (const pack of [false, true]) {
+    let left = [...items.values()].filter((x) => x.g.kg > 1.5 === pack);
+    for (let more = true; more && left.length;) {
+      more = false;
+      for (let i = 0; i < CARTS && i * LINES < left.length; i++) {
+        const part = left.slice(i * LINES, (i + 1) * LINES);
+        const got = await ask(part.map((x) => [x.id, x.q.at(-1)]));
+        for (const x of part) {
+          Object.assign(x, { cut: 0, got: 0 }, got.has(x.id) && { cut: got.get(x.id).cut, got: got.get(x.id).q });
+          if (x.cut < 0.01) continue;
+          more = true;
+          x.deal = `${Math.round(x.cut * 100)}|${x.q}`;
+          const key = `${x.deal}|${kindOf(x.g)}`;
+          deals.set(key, [...(deals.get(key) || []), x]);
+        }
+        if (!more) break; // nothing off the forty cheapest, so there's nothing to find
+      }
+      left = left.filter((x) => !x.deal);
     }
-    if (!deals.size) break; // nothing off its forty cheapest products, so there's nothing to find
   }
 
   const cost = (x) => x.g.pk * (1 - x.cut);

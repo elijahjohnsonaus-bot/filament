@@ -5,7 +5,7 @@ import { addDeals, askDeals, cutsIn, dueForDeals, refreshDeals } from '../bulk.m
 
 let id = 100;
 const card = (page, p, more = {}) => ({ t: page, kg: 1, p, pk: p / (more.kg || 1), c: [['Black', `/products/${page}?variant=${++id}`]], ...more });
-// A made-up store: `rule(card, how many of it, rolls in the whole cart)` is the part that comes off.
+// A made-up store: `rule(card, how many of it, rolls in the whole cart, everything in it)` is the part that comes off.
 const shop = (cards, rule, stock = {}) => {
   const byId = new Map(cards.map((g) => [g.c[0][1].match(/variant=(\d+)/)[1], g]));
   const asked = [];
@@ -13,7 +13,7 @@ const shop = (cards, rule, stock = {}) => {
     asked.push(lines.length === 1 ? `${byId.get(lines[0][0]).t} x ${lines[0][1]}` : `${lines.length} things`);
     const got = lines.map(([v, q]) => [v, Math.min(q, stock[byId.get(v).t] ?? 99)]);
     const rolls = got.reduce((a, [, q]) => a + q, 0);
-    return new Map(got.map(([v, q]) => [v, { cut: rule(byId.get(v), q, rolls), q }]));
+    return new Map(got.map(([v, q]) => [v, { cut: rule(byId.get(v), q, rolls, got.map(([x]) => byId.get(x))), q }]));
   };
   return { asked, learn: () => askDeals({ key: 'x' }, cards, { fill, pause: 0, log: () => {} }) };
 };
@@ -33,9 +33,9 @@ test('mix and match: one product tells what the whole deal takes off', async () 
   const cards = [card('pla', 18.95, { m: 'PLA' }), card('pla-plus', 21, { m: 'PLA' }), card('petg', 22, { m: 'PETG' }), card('glue', 9)];
   const s = shop(cards, (g, q, rolls) => (g.t === 'glue' ? 0 : deal(rolls)));
   const r = await s.learn();
-  assert.deepEqual(s.asked, ['4 things', 'pla x 10', 'pla x 4', 'pla x 2', 'petg x 4']);
+  assert.deepEqual(s.asked, ['4 things', 'glue x 10', 'pla x 10', 'pla x 4', 'pla x 2', 'petg x 4']);
   assert.deepEqual(show(r), { pla: [0, 0, 0.15, 0.4], 'pla-plus': [0, 0, 0.15, 0.4], petg: [0, 0, 0.15, 0.4] });
-  assert.equal(r.asks, 5);
+  assert.equal(r.asks, 6);
   // The same 40% for ten, but the PETG has nothing off for four.
   const apart = shop([card('pla', 18.95, { m: 'PLA' }), card('petg', 22, { m: 'PETG' })], (g, q, rolls) => (g.t === 'petg' ? tiers([[10, 0.4]]) : deal)(rolls));
   assert.deepEqual(show(await apart.learn()), { pla: [0, 0, 0.15, 0.4], petg: [0, 0, 0, 0.4] });
@@ -57,6 +57,13 @@ test('two deals at once, money off a single roll, and ten for one price', async 
   const ten = await shop(cards, (g, q) => (q >= 10 ? +(1 - 14.9 / g.p).toFixed(5) : 0)).learn();
   assert.deepEqual(show(ten).p0, [0, 0, 0, 0.48532]);
   assert.equal(Object.keys(ten.off).length, 7);
+});
+
+test('a store that only gives a cart the best of its deals', async () => {
+  // 20% off boxes of twelve, 30% off ten rolls of PLA, 10% off ten rolls of PETG. Never two of them at once.
+  const deal = (g, q, rolls, cart) => { const best = cart.some((x) => x.kg === 12) ? 'box' : cart.some((x) => x.m === 'PLA') ? 'PLA' : 'PETG'; return best === 'box' ? (g.kg === 12 ? 0.2 : 0) : g.m === best && q >= 10 ? { PLA: 0.3, PETG: 0.1 }[best] : 0; };
+  const r = await shop([card('box', 155, { kg: 12 }), card('pla', 16, { m: 'PLA' }), card('petg', 17, { m: 'PETG' }), card('tpu', 30, { m: 'TPU' })], deal).learn();
+  assert.deepEqual(show(r), { box: [0.2, 0.2, 0.2, 0.2], pla: [0, 0, 0, 0.3], petg: [0, 0, 0, 0.1] });
 });
 
 test('asks about something the store has ten of, and about packs by the pack', async () => {

@@ -28,6 +28,7 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 ## How money off for more rolls works
 
 - A cart with everything in it can earn more than ten rolls would. So the scan then asks about one product per deal on its own: ten rolls, four, two and one. Everything that had the same part off in the full cart is taken to be in the same deal, with one extra question each for PLA, PETG and the rest.
+- Some stores only give a cart the best of their deals. So whatever had nothing off is asked about again without the rest, and boxes of several rolls are asked about apart from single rolls.
 - Stores with deals are asked every day, the others twice a week, and a scan stops after about 45 questions, because the endpoint allows some 100 calls an hour for all stores together. An answer only counts for the price it was asked at, and nothing older than five days is used.
 - The checkout decides, not the product page. SUNLU's page for Australian stock promises 5 to 15% off, for one, but its cart doesn't take it off.
 - Bambu Lab AU, Creality AU and JB Hi-Fi put it on their product pages, so it's read there instead.
