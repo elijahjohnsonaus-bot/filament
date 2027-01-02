@@ -23,7 +23,7 @@ export function groupRows(rows, bases) {
     const name = x.c || '';
     const same = g.c.find((c) => c[0].toLowerCase() === name.toLowerCase());
     if (!x.a) { if (!same) g.z++; continue; }
-    if (!same) g.c.push([name, link, ...swatch(name)]);
+    if (!same) g.c.push([name, link, ...swatch(name, x.kg > 1.5)]);
   }
   const out = [...map.values()].filter((g) => g.c.length);
   for (const g of out) {

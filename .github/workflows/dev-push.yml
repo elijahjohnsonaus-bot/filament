@@ -14,5 +14,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: pip install -q playwright==1.56.0 || pip install -q playwright
-      - run: xvfb-run -a python .dev-pages.py
+      - run: node .dev-look.mjs
