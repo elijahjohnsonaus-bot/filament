@@ -1,4 +1,4 @@
-# Scratch: what does Apple's push service say to a message from the live worker for a phone that doesn't exist?
+# Scratch: do these pages have a smallest order, and is money taken off for more rolls?
 name: dev-push
 on:
   push:
@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node .dev-apple.mjs
+      - run: node .dev-min.mjs
