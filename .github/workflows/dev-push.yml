@@ -14,6 +14,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node .dev-min.mjs
-      - run: pip install -q playwright==1.56.0 || pip install -q playwright
-      - run: xvfb-run -a python .dev-rules.py
+      - run: node .dev-min.mjs elegoo-au siddament 3dbro jayo sunlu
