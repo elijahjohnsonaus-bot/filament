@@ -14,4 +14,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node .dev-min.mjs elegoo-au siddament 3dbro jayo sunlu
+      - run: mkdir -p out && git fetch -q --depth=1 origin data && git archive FETCH_HEAD | tar -x -C out
+      - run: node scan.mjs --dir out --only bambu-au,creality-au,jbhifi --no-postage
+      - run: node .dev-show.mjs bambu-au creality-au jbhifi

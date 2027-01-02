@@ -1,16 +1,17 @@
 // Scans every store in stores.json and writes prices.json for the app.
 // Usage: node scan.mjs [--dir out] [--only key,key] [--force] [--no-postage]      --only leaves the other stores as they were
 // The folder holds prices.json (for the app), history/ (what everything used to cost), postage.json (what stores charge
-// to post to 2527) and state.json (what the scanner remembers between runs).
+// to post to 2527) and state.json (what the scanner remembers between runs, and what comes off for more rolls).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { getJson } from './lib.mjs';
+import { ROLLS, getJson, packsFor } from './lib.mjs';
 import { groupRows } from './group.mjs';
 import { SlowDown } from './assistant.mjs';
 import { readDeals } from './deals.mjs';
 import { keepHistory } from './history.mjs';
 import { manualEbay } from './market.mjs';
-import { ROLLS, addPostage, dueStores, inItsMoney, packsFor, refreshStore } from './postage.mjs';
+import { addDeals, refreshDeals } from './bulk.mjs';
+import { addPostage, canAsk, dueStores, inItsMoney, refreshStore } from './postage.mjs';
 import { selfCheck } from './verify.mjs';
 import { scanShopify } from './stores/shopify.mjs';
 import { scanBambu } from './stores/bambu.mjs';
@@ -64,6 +65,7 @@ async function scanStore(store) {
     const { rows, fx } = await ADAPTERS[store.type || 'shopify'](store, { rate, state, log });
     const groups = groupRows(rows, { [store.key]: store.base });
     const live = groups.length;
+    if (store.least) for (const g of groups) if (new RegExp(store.least.on).test(g.c[0][1])) g.l = store.least.n; // sells no fewer of them
     if (!rows.length) throw new Error('no filament found, the store may have changed its site');
     // A price list that suddenly loses half its stock is more likely broken than sold out. Believe it after three days.
     const before = oldGroups.length;
@@ -96,19 +98,22 @@ await Promise.all(Array.from({ length: AT_ONCE }, async () => {
 
 if (!results.some((r) => r.groups.length)) { console.error('Nothing scanned, leaving the old file alone'); process.exit(1); }
 
-// Postage changes rarely, so each scan only asks a few stores a few questions. If that fails, prices still go out.
+// What comes off for more rolls is asked every day. Postage changes rarely, so each scan only asks a few stores a few
+// questions. If either fails, prices still go out.
 const of = (s) => results.find((r) => r.meta.key === s.key);
 const cardsOf = (s) => inItsMoney(of(s).groups, of(s).meta.fx);
+state.deals ??= {};
 if (!args.includes('--no-postage')) {
+  await refreshDeals(stores.filter((x) => of(x).meta.ok), cardsOf, state.deals);
   for (const s of dueStores(stores.filter((x) => of(x).meta.ok), cardsOf, postage)) {
     try { await refreshStore(s, cardsOf(s), postage); } catch (e) { console.log(`${s.key} postage: stopped, ${e.message}`); if (e instanceof SlowDown) break; }
   }
 }
 await keepHistory(dir, results);
-const posted = (g, i) => { const k = packsFor(g.kg, ROLLS[i]); return (k * g.p + g.po[i]) / (k * g.kg); };
+const posted = (g, i) => { const k = packsFor(g.kg, ROLLS[i]); return (k * g.p * (1 - (g.q?.[i] || 0)) + g.po[i]) / (k * g.kg); };
 for (const s of stores) {
   const r = of(s);
-  for (const g of r.groups) addPostage(s, postage[s.key]?.points, g, r.meta.fx);
+  for (const g of r.groups) { if (canAsk(s)) addDeals(state.deals[s.key], g, r.meta.fx); addPostage(s, postage[s.key]?.points, g, r.meta.fx); }
   if (s.kind !== 'overseas') continue;
   const all = r.groups.length;
   r.groups = r.groups.filter((g) => ROLLS.some((_, i) => g.po?.[i] != null && posted(g, i) <= OVERSEAS_MOST));
@@ -123,7 +128,7 @@ if (existsSync(marketPath)) { try { ebay = manualEbay(JSON.parse(await readFile(
 
 const deals = await readDeals(old.deals);
 
-const meta = results.map((r, i) => ({ ...r.meta, post: stores[i].post ? 'page' : postage[r.meta.key]?.at })); // where the postage comes from: its delivery page, or its checkout on this date
+const meta = results.map((r, i) => ({ ...r.meta, post: stores[i].post ? 'page' : postage[r.meta.key]?.at, deals: r.groups.some((g) => g.q) ? state.deals[r.meta.key]?.at : undefined })); // post is where the postage comes from: its delivery page, or its checkout on this date
 await writeFile(`${dir}/prices.json`, JSON.stringify({ schema: 2, generatedAt: now, stores: meta, groups, deals, ebayManual: ebay?.groups.length ? { checkedAt: ebay.checkedAt, groups: ebay.groups } : undefined }));
 await writeFile(`${dir}/state.json`, JSON.stringify(state));
 await writeFile(`${dir}/postage.json`, JSON.stringify(postage));

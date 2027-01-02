@@ -16,7 +16,7 @@ const SETTLE = 75e3; // by then the app shows the new prices everywhere, so a ta
 export async function appCode(file = new URL('./public/index.html', import.meta.url)) {
   const code = (await readFile(file, 'utf8')).split('// <match>')[1]?.split('// </match>')[0];
   if (!code) throw new Error("the app's matching code isn't where it should be");
-  return new Function(`${code}\nreturn { MARKET, cents, filters, itemKey, lookUp, money, packText, prepare, priceLine };`)();
+  return new Function(`${code}\nreturn { MARKET, cents, filters, find, itemKey, lookUp, money, order, packText, prepare, priceLine };`)();
 }
 
 // Whether to speak up about one alert. `hit` is the cheapest thing it finds now, `was` is what the phone was last told:
@@ -30,14 +30,15 @@ export function decide(alert, hit, was, now) {
 }
 
 const list = (parts) => parts.reduce((all, p) => all + (p.startsWith('+') ? ' ' : ', ') + p);
+const colours = (c) => (c.length > 2 ? [] : [c.map((x) => x[0]).filter(Boolean).join(' or ')].filter(Boolean)); // says which when there are only one or two
 export function words(alert, { n, best }, app, stores) {
-  const { g, o, view } = best;
+  const { g, c, o, view } = best;
   const where = app.MARKET[view] ? `on ${app.MARKET[view]}` : `at ${stores[g.s]?.name || g.s}`;
   const more = n > 1 && alert.at != null ? ` ${n - 1} more at ${app.money(alert.at)} or less.` : '';
   return {
     id: alert.id,
     title: alert.at == null ? `In stock: ${alert.name}` : `${app.money(app.cents(o.pk))} per kg: ${alert.name}`,
-    body: `${g.t} ${where}. ${list(app.packText(g, o))}.${more}`,
+    body: `${g.t} ${where}. ${list([...app.packText(g, o), ...colours(c)])}.${more}`,
     open: '?show=' + encodeURIComponent(JSON.stringify({ ...alert.f, v: view })),
   };
 }

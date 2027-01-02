@@ -13,7 +13,7 @@ const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '25
 const LINES = 40; // products in one checkout
 const CARTS = 4; // full checkouts a store gets
 const DEALS = 5; // deals asked about on their own
-const ASKS_A_SCAN = 20;
+const ASKS_A_SCAN = 45;
 const PAUSE = 3000;
 const AGAIN = { deals: 18, none: 96 }; // hours until a store is asked again
 const BELIEVED = 5; // days. A deal nobody could check for that long may be over
@@ -25,13 +25,17 @@ const packs = (g) => ROLLS.map((n) => packsFor(g.kg, n));
 // An answer is about one product at one price, in the store's own currency. When the price changes, it's asked again.
 const keyOf = (g, fx = 1) => [pageOf(g), g.kg, fx === 1 ? g.p : round2(g.p / fx)].join('|');
 
-const sum = (line, type) => (line.totals || []).filter((t) => t.type === type).reduce((all, t) => all + t.amount, 0);
-// What comes off each line of a checkout, as a part of its price, and how many of it there were to have.
+// What comes off each product in a checkout, as a part of its price, and how many of it there were to have. One product can
+// be on several lines: "buy 5, get 1 free" splits it.
 export function cutsIn(checkout) {
-  return new Map((checkout?.line_items || []).map((l) => {
-    const full = sum(l, 'subtotal');
-    return [String(l.item?.id).match(/\d+$/)?.[0], { cut: Math.round((-sum(l, 'items_discount') / full) * 1e5) / 1e5 || 0, q: l.quantity }];
-  }));
+  const found = new Map();
+  for (const l of checkout?.line_items || []) {
+    const id = String(l.item?.id).match(/\d+$/)?.[0];
+    const sum = (type) => (l.totals || []).filter((t) => t.type === type).reduce((all, t) => all + t.amount, 0);
+    const x = found.get(id) || { full: 0, off: 0, q: 0 };
+    found.set(id, { full: x.full + sum('subtotal'), off: x.off - sum('items_discount'), q: x.q + l.quantity });
+  }
+  return new Map([...found].map(([id, x]) => [id, { cut: Math.round((x.off / x.full) * 1e5) / 1e5 || 0, q: x.q }]));
 }
 
 // lines: [[variant id, how many], ...]
