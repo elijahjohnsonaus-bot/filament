@@ -84,6 +84,9 @@ test('swatches', () => {
   assert.equal(swatch('Galaxy Black')[1], 'K');
   assert.equal(swatch('Translucent Red')[1], 'R');
   assert.deepEqual(swatch('Black/Red'), ['#17181b/#d3262b', 'M']);
+  assert.deepEqual(swatch('Black/Red', true), ['#17181b/#d3262b', 'MKR'], 'a roll of each');
+  assert.deepEqual(swatch('White ×5, Black ×5', true)[1], 'MWK');
+  assert.deepEqual(swatch('Black ×5', true)[1], 'K');
   assert.deepEqual(swatch('Rainbow 01'), ['many', 'M']);
   assert.deepEqual(swatch('Home Craft'), ['', '']);
 });

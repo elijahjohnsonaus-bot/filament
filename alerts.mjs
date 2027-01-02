@@ -30,14 +30,15 @@ export function decide(alert, hit, was, now) {
 }
 
 const list = (parts) => parts.reduce((all, p) => all + (p.startsWith('+') ? ' ' : ', ') + p);
+const colours = (c) => (c.length > 2 ? [] : [c.map((x) => x[0]).filter(Boolean).join(' or ')].filter(Boolean)); // says which when there are only one or two
 export function words(alert, { n, best }, app, stores) {
-  const { g, o, view } = best;
+  const { g, c, o, view } = best;
   const where = app.MARKET[view] ? `on ${app.MARKET[view]}` : `at ${stores[g.s]?.name || g.s}`;
   const more = n > 1 && alert.at != null ? ` ${n - 1} more at ${app.money(alert.at)} or less.` : '';
   return {
     id: alert.id,
     title: alert.at == null ? `In stock: ${alert.name}` : `${app.money(app.cents(o.pk))} per kg: ${alert.name}`,
-    body: `${g.t} ${where}. ${list(app.packText(g, o))}.${more}`,
+    body: `${g.t} ${where}. ${list([...app.packText(g, o), ...colours(c)])}.${more}`,
     open: '?show=' + encodeURIComponent(JSON.stringify({ ...alert.f, v: view })),
   };
 }

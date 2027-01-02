@@ -11,7 +11,7 @@ const world = (shops, more = {}) => ({ app, stores, deals: [], data: { shops: ap
 const look = (cards, f, at) => app.lookUp(world(cards).data, app.filters(f), at);
 
 test("finds products with the app's own code: filters, colours, postage", () => {
-  const cards = [card(), card({ s: 'other', t: 'Other PLA', b: 'Other', m: 'PLA', p: 15, pk: 15 }), card({ t: 'Sovol PETG 2kg', kg: 2, p: 30, pk: 15, po: [0, 0, 0, 0] })];
+  const cards = [card(), card({ s: 'other', t: 'Other PLA', b: 'Other', m: 'PLA', p: 15, pk: 15 }), card({ t: 'Sovol PETG 3kg', kg: 3, p: 45, pk: 15, po: [0, 0, 0, 0] })];
   assert.equal(look(cards, { m: ['PETG'], rolls: 1 }).best.o.pk, 15);
   assert.equal(look(cards, { m: ['PETG'], rolls: 1, size: 'one' }).best.o.pk, 25, 'postage for one roll is in the price');
   assert.equal(look(cards, { m: ['PETG'], rolls: 4, size: 'one' }).best.o.pk, 20);
@@ -22,6 +22,15 @@ test("finds products with the app's own code: filters, colours, postage", () => 
   assert.equal(look([card({ po: undefined })], { rolls: 1 }).best, null, "a price without its postage isn't a promise");
   assert.equal(look([card({ d: 2.85 })], { rolls: 1 }).best, null);
   assert.equal(look([card({ d: 2.85 })], { rolls: 1, dia: '2.85' }).n, 1);
+});
+
+test('a box with a roll of black and a roll of white is a small pack, and found under both colours', () => {
+  const twin = card({ kg: 2, p: 29.32, pk: 14.66, po: [0, 0, 0, 0], c: [['Black+White', '/products/a?variant=3', '#17181b/#f6f6f3', 'MKW']] });
+  for (const f of [{ size: 'one' }, { col: 'K' }, { col: 'W' }, { col: 'M' }, { size: 'one', col: 'K', m: ['PETG'] }]) assert.equal(look([twin], { rolls: 1, ...f }).n, 1, JSON.stringify(f));
+  for (const f of [{ size: 'bulk' }, { col: 'R' }]) assert.equal(look([twin], { rolls: 1, ...f }).n, 0, JSON.stringify(f));
+  assert.equal(look([card({ kg: 10, p: 100, pk: 10 })], { rolls: 1, size: 'one' }).n, 0);
+  const alert = { id: 'a', name: 'PETG, Black', at: 15, f: { col: 'K', rolls: 1 } };
+  assert.equal(words(alert, look([twin], alert.f, 15), app, stores).body, 'Sovol PETG at Sovol. 2 kg for $29.32, free postage, Black+White.');
 });
 
 test('goes by the price people see, rounded to cents', () => {
@@ -77,10 +86,10 @@ test('says what, where and for how much, and opens the app there', () => {
   const w = world([card({ kg: 2, p: 29.32, pk: 14.66, po: [0, 0, 0, 0] }), card({ s: 'other', p: 15.5, pk: 15.5, po: [0, 0, 0, 0] })]);
   const m = words(alert, app.lookUp(w.data, app.filters(alert.f), 16), app, stores);
   assert.equal(m.title, '$14.66 per kg: PETG, Black');
-  assert.equal(m.body, 'Sovol PETG at Sovol. 2 kg for $29.32, free postage. 1 more at $16 or less.');
+  assert.equal(m.body, 'Sovol PETG at Sovol. 2 kg for $29.32, free postage, Black. 1 more at $16 or less.');
   assert.deepEqual(JSON.parse(new URLSearchParams(m.open).get('show')), { m: ['PETG'], col: 'K', rolls: 1, v: 'shops' });
   const p = world([card({ p: 14.36, pk: 14.36, po: [9.95, 9.95, 0, 0], pa: [0] })]);
-  assert.equal(words({ ...alert, at: 30 }, app.lookUp(p.data, app.filters(alert.f), 30), app, stores).body, 'Sovol PETG at Sovol. 1 kg for $14.36 + about $9.95 postage.');
+  assert.equal(words({ ...alert, at: 30 }, app.lookUp(p.data, app.filters(alert.f), 30), app, stores).body, 'Sovol PETG at Sovol. 1 kg for $14.36 + about $9.95 postage, Black.');
 });
 
 test('one message for new deals, and none for old or ended ones', () => {

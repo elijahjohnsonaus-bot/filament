@@ -53,12 +53,13 @@ function single(name) {
 }
 
 // Returns [swatch, family]. A swatch is '#rrggbb', '#rrggbb/#rrggbb' for two-tone, 'many', or '' when the name says nothing.
-export function swatch(raw) {
+// In a pack of several rolls "Black+White" means a roll of each, so there the family is 'MKW': it's found under both.
+export function swatch(raw, rolls = false) {
   const name = String(raw || '').toLowerCase().replace(/grassgreen/g, 'grass green').replace(/[×x]\s?\d+/g, ' ').replace(/[^a-z0-9/+&,\s-]/g, ' ');
   if (!name.trim()) return ['', ''];
   const parts = name.split(/\s*(?:\/|\+|&|,|\band\b|(?<=[a-z])-(?=[a-z]))\s*/).map((p) => single(p)).filter(Boolean);
   const distinct = parts.filter((p, i) => parts.findIndex((q) => q[0] === p[0]) === i);
-  if (distinct.length >= 2) return [distinct.slice(0, 3).map((p) => p[0]).join('/'), 'M'];
+  if (distinct.length >= 2) return [distinct.slice(0, 3).map((p) => p[0]).join('/'), rolls ? 'M' + [...new Set(distinct.map((p) => p[1]))].join('') : 'M'];
   if (MANY.test(name)) return ['many', 'M'];
   return distinct[0] || (MANY_IF_UNNAMED.test(name) ? ['many', 'M'] : ['', '']);
 }
