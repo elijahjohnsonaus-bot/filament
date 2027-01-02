@@ -47,7 +47,7 @@ const MATERIAL_WORDS = /\b((?:r|LW-?|HS-?|HT-?)?PLA|r?PETG|PCTG|ABS|ASA|TPU|PA6?
 
 // Part-filled spools, lucky dips, trade minimums and region-locked variants give wrong or unbuyable numbers.
 export const NOT_BUYABLE =
-  /discontinued|\b(?:EU|US|UK|USA|CA|NZ|canada|europe|america|japan)\s*(?:stock\s*)?(?:only|warehouse)\b|\bship(?:s|ping)?\s+to\s+(?:usa?|europe|canada|uk|japan)\b|\bfor\s+(?:usa|europe|canada|japan)\b|short spools?|\d+\s?%\s*min|flash sale product bundle|clearance lot|\bB[- ]?grade\b|minimum order|\bMOQ\b|mystery|lucky ?box|blind ?box|random (?:materials?|filaments?)|pre-?order/i;
+  /discontinued|\b(?:EU|US|UK|USA|CA|NZ|canada|europe|america|japan)\s*(?:stock\s*)?(?:only|warehouse)\b|\bship(?:s|ping)?\s+to\s+(?:usa?|europe|canada|uk|japan)\b|\bfor\s+(?:usa|europe|canada|japan)\b|short spools?|(?:broken|cracked) spools?|\bdamaged\b|\d+\s?%\s*min|flash sale product bundle|clearance lot|\bB[- ]?grade\b|minimum order|\bMOQ\b|mystery|lucky ?box|blind ?box|random (?:materials?|filaments?)|pre-?order/i;
 
 // Marketplace titles often say "3D Printer Filament" or "for 3D Printer"; those words describe
 // the filament, so drop them before the reject checks. A real printer title still says "printer".

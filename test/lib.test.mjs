@@ -62,6 +62,8 @@ test('not filament, or not something to buy here', () => {
   assert.equal(one({ title: 'PLA 1.75mm 1kg, Price Per Spool, Minimum Order 50 Spools', variants: [v('Black', 11)] }).length, 0);
   assert.equal(one({ title: 'PLA Filament EU Stock Only', variants: [v('Black', 20)] }).length, 0);
   assert.equal(one({ title: 'Filament Mystery Box 10 Rolls Random Materials', variants: [v('Default Title', 150)] }).length, 0);
+  assert.equal(one({ title: 'PLA Matte Pink - Broken Spool 1kg', variants: [v('Default Title', 11.99)] }).length, 0);
+  assert.equal(one({ title: 'Crushed Mint Petal Gradient PLA 1kg', variants: [v('Default Title', 27.99)] }).length, 1);
   assert.equal(titleLooksFilament('Bambu Lab A1 3D Printer'), false);
   assert.equal(titleLooksFilament('SUNLU PLA 3D Printer Filament 1.75mm 1KG'), true);
 });
