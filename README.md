@@ -8,11 +8,12 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 
 1. **Shops and brand stores** (`scan.mjs`, twice a day on GitHub). Reads the price list of every store in `stores.json`, works out material, weight, colour and price per kg, and puts the result on the `data` branch. The app reads it from there.
 2. **Postage to 2527** (`postage.mjs`, part of every scan). Most of these stores run on Shopify, which has an endpoint for shopping assistants. Through it the scan starts a checkout with a few rolls and a postcode, reads the delivery options, and cancels it. Nothing is bought, and no name, email, phone number or street is sent. The endpoint is meant for light use, so each scan asks three stores five questions at most, stops as soon as a store says to slow down, and carries on next time. A finished store is left alone for a month. Answers are kept in `postage.json` on the `data` branch.
-3. **Deals** (`deals.mjs`, part of every scan). Reads OzBargain's filament feed, one small request a scan. Amazon doesn't let price checkers in, and eBay only does through its own API, so this is how good prices there get noticed. The price per kg is worked out from the post's title, or left out when the title doesn't settle it. Each deal links back to its post.
-4. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
-5. **AliExpress** (`aliexpress.mjs`, twice a day on GitHub). Uses AliExpress's own API, with GST and postage to Australia. It opens every filament listing that sells and rates well, prices each option on its own, and drops anything over $40 per kg. Results go straight to the app, which grows an AliExpress tab once there are any. It does nothing until its two keys are added (below).
-6. **Price alerts** (`alerts.mjs`, after every one of the above). Goes through the alerts people set in the app and sends them a notification. More below.
-7. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
+3. **Money off for more rolls** (`bulk.mjs`, part of every scan). Lots of stores take 10 to 40% off when you buy 4 or 10 rolls, and most only say so in the cart. Through the same endpoint the scan fills a checkout with ten rolls of everything a store sells, reads what comes off each line, and cancels it. More below.
+4. **Deals** (`deals.mjs`, part of every scan). Reads OzBargain's filament feed, one small request a scan. Amazon doesn't let price checkers in, and eBay only does through its own API, so this is how good prices there get noticed. The price per kg is worked out from the post's title, or left out when the title doesn't settle it. Each deal links back to its post.
+5. **eBay AU** (`ebay.mjs`, every 6 hours on GitHub). Uses eBay's own API, priced for a buyer in 2527 with postage included. Results go straight to the app, not into this public repo. It does nothing until the two eBay keys are added (below).
+6. **AliExpress** (`aliexpress.mjs`, twice a day on GitHub). Uses AliExpress's own API, with GST and postage to Australia. It opens every filament listing that sells and rates well, prices each option on its own, and drops anything over $40 per kg. Results go straight to the app, which grows an AliExpress tab once there are any. It does nothing until its two keys are added (below).
+7. **Price alerts** (`alerts.mjs`, after every one of the above). Goes through the alerts people set in the app and sends them a notification. More below.
+8. **The app** is `public/`. A small Cloudflare Worker (`worker.js`, called `filament`) serves it from `main`, so a push to `main` is live in a couple of minutes.
 
 ## How postage works
 
@@ -23,6 +24,14 @@ Everything runs by itself, for free. Nothing here needs a computer left on, and 
 - Filament that ships from overseas is only shown if some order size comes to $40 per kg or less, posted (`OVERSEAS_MOST` in `scan.mjs`).
 - JB Hi-Fi, Filament Australia and 3D Printer Gear's multi-roll packs only show postage at the checkout, so the app lists them last and says it isn't known.
 - A new store starts out as "postage isn't known" and fills in over the next few scans.
+
+## How money off for more rolls works
+
+- A cart with everything in it can earn more than ten rolls would. So the scan then asks about one product per deal on its own: ten rolls, four, two and one. Everything that had the same part off in the full cart is taken to be in the same deal, with one extra question each for PLA, PETG and the rest.
+- Stores with deals are asked every day, the others twice a week, and a scan stops after about 45 questions. An answer only counts for the price it was asked at, and nothing older than five days is used.
+- The checkout decides, not the product page. SUNLU's page for Australian stock promises 5 to 15% off, for one, but its cart doesn't take it off.
+- Bambu Lab AU, Creality AU and JB Hi-Fi put it on their product pages, so it's read there instead.
+- SUNLU only sells its 1 kg rolls three or more at a time, so the app doesn't offer one or two of them. That's `least` in `stores.json`, written down by hand.
 
 ## How price alerts work
 
@@ -65,7 +74,7 @@ Claude Duet can walk you through this: `duet/EBAY-SETUP.md`. In short:
 - **Add a store on Shopify:** add one line to `stores.json` with its `key`, `name`, `kind` (`brand`, `shop` or `overseas`), `base` address and `currency`. Add `collections` to read only its filament. Push, and the scan runs.
 - **Add a store on WooCommerce:** the same, with `"type": "woo"`. Its postage can't be asked, so copy its delivery rule into `post` if it publishes one.
 - **Add a small shop with its own website:** the same, with `"type": "schema"`, if its sitemap lists its product pages and those carry schema.org data.
-- **Options for odd stores:** `rollKg` says every roll weighs that much when the price list doesn't say, `dashColour` is for shops that name products "line - colour", `packs` gives the weight in kg of a box whose size only its description mentions.
+- **Options for odd stores:** `rollKg` says every roll weighs that much when the price list doesn't say, `dashColour` is for shops that name products "line - colour", `packs` gives the weight in kg of a box whose size only its description mentions, `least` is for pages that won't sell fewer than so many (`n`, and `on`, what those pages' addresses have in common).
 - **Scan one store again:** Actions > scan > Run workflow, with its key under "Only these stores".
 - **Try a scan at home:** `node scan.mjs --only siddament,sunlu` (Node 22 or newer, nothing to install). Results land in `out/`.
 - **Who's asking:** requests say `FilaOz` and link here. `filaoz-agent.json` is the profile Shopify's endpoint asks every assistant for.

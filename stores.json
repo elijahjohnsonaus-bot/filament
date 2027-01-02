@@ -1,7 +1,7 @@
 [
   { "key": "bambu-au", "name": "Bambu Lab AU", "type": "bambu", "kind": "brand", "brand": "Bambu Lab", "base": "https://au.store.bambulab.com", "currency": "AUD", "everyHours": 20, "post": { "flat": 8, "free": 77, "says": "$77" } },
   { "key": "creality-au", "name": "Creality AU", "type": "creality", "kind": "brand", "brand": "Creality", "base": "https://store.creality.com/au", "currency": "AUD", "defaultKg": 1, "everyHours": 20, "post": { "flat": 7.9, "free": 79, "page": "/pages/shipping-and-delivery", "says": "orders of A$79 or more. Orders under A$79 will be charged $7.9" } },
-  { "key": "sunlu", "name": "SUNLU", "kind": "brand", "brand": "SUNLU", "base": "https://store.sunlu.com", "currency": "AUD" },
+  { "key": "sunlu", "name": "SUNLU", "kind": "brand", "brand": "SUNLU", "base": "https://store.sunlu.com", "currency": "AUD", "least": { "n": 3, "on": "/products/(?:over-6kg|moq-6kg|australia-sunlu-basic)" } },
   { "key": "jayo", "name": "JAYO", "kind": "brand", "brand": "JAYO", "base": "https://store.jayo3d.com", "currency": "AUD" },
   { "key": "elegoo-au", "name": "ELEGOO AU", "kind": "brand", "brand": "ELEGOO", "base": "https://au.elegoo.com", "currency": "AUD", "rollKg": 1 },
   { "key": "anycubic-au", "name": "Anycubic AU", "kind": "brand", "brand": "Anycubic", "base": "https://www.anycubic.au", "currency": "AUD" },

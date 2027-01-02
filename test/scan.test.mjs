@@ -2,31 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { swatch } from '../colours.mjs';
 import { groupRows } from '../group.mjs';
-import { makeRow, normaliseProduct } from '../lib.mjs';
+import { cutsFrom, makeRow, normaliseProduct } from '../lib.mjs';
 import { manualEbay } from '../market.mjs';
 import { bambuRows } from '../stores/bambu.mjs';
 import { crealityRows } from '../stores/creality.mjs';
 import { catalogRows } from '../stores/filamentaustralia.mjs';
+import { offerOn } from '../stores/jbhifi.mjs';
 import { netoProducts } from '../stores/neto.mjs';
 import { asFeed as wooFeed } from '../stores/woo.mjs';
 import { pageProduct } from '../stores/schema.mjs';
 
 const flight = (rows) => `<script>self.__next_f.push([1,${JSON.stringify(Object.entries(rows).map(([k, v]) => `${k}:${JSON.stringify(v)}`).join('\n') + '\n')}])</script>`;
 
-test('Bambu Lab: single roll, refill, sold out and the bulk-sale step', () => {
+test('Bambu Lab: single roll, refill, sold out and the bulk-sale steps', () => {
   const sku = (id, colour, type, price, more = {}) => ({ id, price, discountPrice: null, isSoldOut: false, mediaFile: { url: 'https://store.bblcdn.com/a.jpg' }, productSkuPropertyList: [
     { propertyKey: 'Color', propertyValue: colour }, { propertyKey: 'Type', propertyValue: type }, { propertyKey: 'Size', propertyValue: '1 kg' }], ...more });
   const html = flight({ a1: { name: 'PLA Basic', isFilament: true, productSkuList: '$a2' }, a2: ['$a3', '$a4', '$a5'],
     a3: sku('1', 'Jade White (10100)', 'Refill', 23.99, { gradientDiscountSkus: '$a6' }), a4: sku('2', 'Black (10101)', 'Filament with spool', 28.99), a5: sku('3', 'Red (10200)', 'Refill', 23.99, { isSoldOut: true }),
-    a6: [{ gradientDiscountPrice: 20.3915, thresholdValue: 2 }, { gradientDiscountPrice: 13.1945, thresholdValue: 10 }] });
+    a6: [{ gradientDiscountPrice: 20.3915, thresholdValue: 2 }, { gradientDiscountPrice: 17.9925, thresholdValue: 4 }, { gradientDiscountPrice: 13.1945, thresholdValue: 10 }, { gradientDiscountPrice: 11.995, thresholdValue: 20 }] });
   const store = { key: 'bambu-au', base: 'https://au.store.bambulab.com' };
   const cards = groupRows(bambuRows(store, 'pla-basic-filament', html), { 'bambu-au': store.base });
-  assert.deepEqual(cards.map((c) => [c.t, c.kg, c.p, c.pk, c.r, c.n, c.c[0][0], c.c[0][1]]), [
-    ['Bambu Lab PLA Basic', 10, 131.95, 13.19, 1, 'Buy 10+ rolls', 'Jade White', '/products/pla-basic-filament?id=1'],
-    ['Bambu Lab PLA Basic', 1, 23.99, 23.99, 1, undefined, 'Jade White', '/products/pla-basic-filament?id=1'],
-    ['Bambu Lab PLA Basic', 1, 28.99, 28.99, undefined, undefined, 'Black', '/products/pla-basic-filament?id=2'],
+  assert.deepEqual(cards.map((c) => [c.t, c.kg, c.p, c.pk, c.r, c.n, c.q, c.c[0][0], c.c[0][1]]), [
+    ['Bambu Lab PLA Basic', 20, 239.9, 12, 1, 'Buy 20+ rolls', undefined, 'Jade White', '/products/pla-basic-filament?id=1'],
+    ['Bambu Lab PLA Basic', 1, 23.99, 23.99, 1, undefined, [0, 0.15, 0.25, 0.45], 'Jade White', '/products/pla-basic-filament?id=1'],
+    ['Bambu Lab PLA Basic', 1, 28.99, 28.99, undefined, undefined, undefined, 'Black', '/products/pla-basic-filament?id=2'],
   ]);
-  assert.equal(cards[1].z, 1);
 });
 
 test('Creality: reads its own page data and folds pick-your-own bundles into one card', () => {
@@ -35,11 +35,20 @@ test('Creality: reads its own page data and folds pick-your-own bundles into one
   const store = { key: 'creality-au', base: 'https://store.creality.com/au', defaultKg: 1 };
   const one = crealityRows(store, 'hyper-pla', flight({ b: { page: { handle: 'hyper-pla', title: 'Hyper Series PLA 3D Printing Filament 1kg', variants: { nodes: [node(1, 'Black', '31.99'), node(2, 'White', '31.99', false)] } } } }));
   assert.deepEqual(one.map((r) => [r.t, r.c, r.p, r.cp, r.a]), [['Creality Hyper Series PLA', 'Black', 31.99, 44.99, 1], ['Creality Hyper Series PLA', 'White', 31.99, 44.99, 0]]);
+  const step = (n, off) => `<div class="ladder-tier"><p class="ladder-tier-threshold">Buy ${n}</p><div class="ladder-tier-discount"><span class="ladder-tier-discount-badge"><span class="value">${off}%</span><span class="suffix">OFF</span></span></div><p class="ladder-tier-unit-price"><span class="value">$1 AUD</span></p></div>`;
+  const ladder = crealityRows(store, 'hyper-pla', step(2, 10) + step(5, 20) + step(8, 25) + flight({ b: { page: { handle: 'hyper-pla', title: 'Hyper Series PLA 3D Printing Filament 1kg', variants: { nodes: [node(1, 'Black', '31.99')] } } } }));
+  assert.deepEqual(ladder[0].q, [0, 0.1, 0.1, 0.25]);
   const colours = ['Black', 'White', 'Red', 'Blue', 'Green', 'Grey', 'Pink'];
   const nodes = colours.flatMap((a, i) => colours.map((b, k) => node(i * 10 + k, `${a} / ${b} / White`, '259')));
   const mix = groupRows(crealityRows(store, 'ten', flight({ b: { handle: 'ten', title: '10KG Hyper PLA 3D Printing Filament ($26/Roll)', variants: { nodes } } })), { 'creality-au': store.base });
   assert.equal(mix.length, 1);
   assert.deepEqual([mix[0].t, mix[0].kg, mix[0].pk, mix[0].c[0][0]], ['Creality Hyper PLA', 10, 25.9, 'Mix your own colours']);
+});
+
+test('JB Hi-Fi: money off for six or more, from the product page', () => {
+  const page = '{"SubType":"BundleBuy","Heading":"Bargain Buy - Get 30% OFF# when you buy 6 or more Bambu Lab PLA Basic, PLA Matte or ABS 1KG Filaments in the same transaction"}';
+  assert.deepEqual([offerOn(page), offerOn('<p>Nothing on offer</p>')], [[[6, 0.3]], []]);
+  assert.deepEqual([cutsFrom([[6, 0.3]], 1), cutsFrom([[2, 0.1], [5, 0.2]], 5), cutsFrom(undefined, 1)], [[0, 0, 0, 0.3], [0, 0, 0, 0.1], [0, 0, 0, 0]]);
 });
 
 test('3D Printer Gear: product tiles', () => {

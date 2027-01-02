@@ -41,6 +41,23 @@ test('only shows packs that fit the number of rolls somebody wants', () => {
   assert.deepEqual([text(1, 1), text(1, 2), text(2, 2), text(2, 4), text(5, 4), text(1, 10)], ['1 kg for $20, free postage', '2 × 1 kg for $40, free postage', '2 kg for $40, free postage', '2 × 2 kg for $80, free postage', '5 kg for $100, free postage', '10 × 1 kg for $200, free postage']);
 });
 
+test('takes off what the checkout takes off for more rolls', () => {
+  const g = card({ p: 18.95, pk: 18.95, cp: 25, po: [7, 7, 7, 0], q: [0, 0, 0.15, 0.4] });
+  const [{ g: ready }] = app.find(world([g]).data.shops, app.filters({ rolls: 10 }), 'shops');
+  const pay = (f) => { const o = app.order(ready, app.filters(f), 'shops'); return [o.p, o.sh, +o.pk.toFixed(2), Math.round(o.off * 100)]; };
+  assert.deepEqual([1, 2, 4, 10].map((rolls) => pay({ rolls })), [[18.95, 7, 25.95, 24], [37.9, 7, 22.45, 24], [64.43, 7, 17.86, 36], [113.7, 0, 11.37, 55]]);
+  assert.deepEqual(pay({ rolls: 10, bare: true }), [113.7, undefined, 11.37, 55]);
+  assert.equal(app.packText(ready, app.order(ready, app.filters({ rolls: 10 }), 'shops')).join(', '), '10 × 1 kg for $113.70, free postage');
+  // A single roll isn't reduced, ten of them are.
+  const plain = world([card({ q: [0, 0, 0, 0.4] })]).data;
+  assert.deepEqual([1, 10].map((rolls) => app.find(plain.shops, app.filters({ rolls, sale: true }), 'shops').length), [0, 1]);
+});
+
+test("doesn't offer fewer than the store sells at a time", () => {
+  const three = card({ l: 3 });
+  assert.deepEqual([1, 2, 4, 10].map((rolls) => look([three], { rolls }).n), [0, 0, 1, 1]);
+});
+
 test('understands what older versions of the app remembered', () => {
   const got = (from) => { const { rolls, bare } = app.filters(from); return [rolls, bare]; };
   assert.deepEqual(got({ rolls: 0, size: '' }), [1, true]);

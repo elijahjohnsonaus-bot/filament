@@ -82,6 +82,10 @@ test('puts the postage for 1, 2, 4 and 10 rolls on a card', () => {
   assert.deepEqual([g.po, g.pa], [[10, 14, 14, null], [1, 2]]);
   addPostage({}, undefined, g);
   assert.ok(!('po' in g) && !('pa' in g));
+  // Four at 25% off come to $72, which isn't enough for free postage over $77.
+  const less = { ...card(1, 24), q: [0, 0.15, 0.25, 0.45] };
+  addPostage({ post: { flat: 8, free: 77 } }, null, less);
+  assert.deepEqual(less.po, [8, 8, 8, 0]);
 });
 
 test('a store that charges in US dollars keeps its answers when the exchange rate moves', () => {

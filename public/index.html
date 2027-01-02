@@ -145,7 +145,8 @@ ul{list-style:none}
 .small{font-size:15px;color:var(--mute);margin-top:10px}
 .tip{margin-top:4px}
 .sums{border-collapse:collapse;font-size:15px;font-feature-settings:"tnum"}
-.sums th,.sums td{padding:5px 22px 5px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line);white-space:nowrap}
+.sums th,.sums td{padding:5px clamp(12px,4.5vw,22px) 5px 0;text-align:left;font-weight:400;border-bottom:1px solid var(--line);white-space:nowrap}
+.sums :is(th,td):last-child{padding-right:0}
 .sums thead th{color:var(--mute)}
 .sums tr:last-child>*{border-bottom:0}
 .sums tr[aria-current]>*{font-weight:700}
@@ -360,15 +361,18 @@ function prepare(groups, where) {
 }
 
 // What you'd pay for this many rolls: q packs for p dollars, sh postage (null when nobody knows, undefined when it's
-// left out), pk per kg all up. Four rolls is four 1 kg packs, but a single 5 kg pack.
+// left out), pk per kg all up, off as a part of the usual price. Four rolls is four 1 kg packs, but a single 5 kg pack.
+// Some stores take money off for more rolls: g.q has the part that comes off for each of ROLLS (bulk.mjs).
 const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
 function order(g, { rolls, bare }, view) {
-  if (MARKET[view]) return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk };
-  const q = packsFor(g.kg, rolls);
-  if (bare) return { q, p: q * g.p, pk: g.pk };
+  if (MARKET[view]) return { q: 1, p: g.p, sh: g.sh ?? null, pk: g.pk, off: g.off };
   const i = ROLLS.indexOf(rolls);
-  const sh = g.po?.[i] ?? null;
-  return { q, p: q * g.p, sh, about: !!g.pa?.includes(i), pk: sh ? (q * g.p + sh) / (q * g.kg) : g.pk };
+  const q = packsFor(g.kg, rolls);
+  const cut = g.q?.[i] || 0;
+  const p = cents(q * g.p * (1 - cut));
+  const off = 1 - (1 - g.off) * (1 - cut);
+  const sh = bare ? undefined : g.po?.[i] ?? null;
+  return { q, p, sh, about: !bare && !!g.pa?.includes(i), pk: cut || sh ? (p + (sh || 0)) / (q * g.kg) : g.pk, off };
 }
 
 function fits(g, F, view, skip) {
@@ -378,10 +382,10 @@ function fits(g, F, view, skip) {
   if (skip !== 'f' && F.f.size && ![...F.f].every((f) => g.f.includes(f))) return false;
   if (view === 'shops' && skip !== 's' && F.s.size && !F.s.has(g.s)) return false;
   if (F.dia && g.d && String(g.d) !== F.dia) return false;
-  if (g.kg > MOST[F.rolls]) return false;
+  if (g.kg > MOST[F.rolls] || packsFor(g.kg, F.rolls) < (g.l || 1)) return false; // l: the store sells no fewer of them
   if (F.spool === 'spool' && g.r) return false;
   if (F.spool === 'refill' && !g.r) return false;
-  if (F.sale && g.off < 0.05) return false;
+  if (F.sale && order(g, F, view).off < 0.05) return false;
   return true;
 }
 // The colours of a card that fit the search and the colour dot. None means the card doesn't fit.
@@ -400,7 +404,7 @@ function find(groups, F, view) {
   const out = [];
   for (const g of groups) { if (!fits(g, F, view)) continue; const c = hits(g, F, words); if (c.length) out.push({ g, c, o: order(g, F, view) }); }
   const pay = (r) => r.o.p + (r.o.sh || 0);
-  const by = { pk: () => 0, pay: (a, b) => pay(a) - pay(b), off: (a, b) => b.g.off - a.g.off }[F.sort] || (() => 0);
+  const by = { pk: () => 0, pay: (a, b) => pay(a) - pay(b), off: (a, b) => b.o.off - a.o.off }[F.sort] || (() => 0);
   // Without its postage a price isn't comparable, so those go last.
   const unknown = (r) => view === 'shops' && r.o.sh === null;
   return out.sort((a, b) => unknown(a) - unknown(b) || by(a, b) || a.o.pk - b.o.pk);
@@ -582,7 +586,7 @@ function row(r) {
     h('span', { class: 'pack' }, units(packText(g, o), colourText(r)))),
   h('span', { class: 'cost' },
     ticket(o.pk), h('span', { class: 'sr' }, money(o.pk)), h('span', null, o.sh != null ? 'per kg, posted' : 'per kg'),
-    g.off >= 0.05 ? h('span', { class: 'off' }, Math.round(g.off * 100) + '% off') : null));
+    o.off >= 0.05 ? h('span', { class: 'off' }, Math.round(o.off * 100) + '% off') : null));
   li.append(btn);
   return li;
 }
@@ -634,6 +638,13 @@ async function drawPast(g, box) {
   box.replaceChildren(h('h3', null, `Price since ${shortDay(from)}`), h('div', { class: 'past' }, h('div', { class: 'ys', 'aria-hidden': 'true' }, h('span', null, money(high)), h('span', null, money(low[1]))), field,
     h('div', { class: 'xs', 'aria-hidden': 'true' }, h('span', null, shortDay(from)), h('span', null, 'Today'))), say);
 }
+// "At the checkout, 15% comes off when you buy 4 and 40% when you buy 10."
+function dealText(g, s) {
+  const parts = ROLLS.map((n, i) => [packsFor(g.kg, n), Math.round((g.q[i] || 0) * 100)]).filter(([q, off], i, all) => off && !all.slice(0, i).some((x) => x[0] === q || x[1] === off));
+  const when = s?.deals ? ` Checked ${ago(s.deals)}.` : '';
+  if (parts[0][0] === 1 && parts.length === 1) return `${parts[0][1]}% comes off at the checkout.${when}`;
+  return `At the checkout, ${parts.map(([q, off], i) => `${off}% ${i ? '' : 'comes off '}when you buy ${q}`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.${when}`;
+}
 function detail(r, id) {
   const { g } = r;
   const s = STORE[g.s];
@@ -641,12 +652,14 @@ function detail(r, id) {
   const shop = market || s?.name || 'the store';
   const facts = [];
   const price = `${money(g.p)} for ${weight(g.kg)}${!market && g.cp ? `, down from ${money(g.cp)}` : ''}`;
-  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, { rolls: n }, S.view) })).filter((x, i, all) => all.findIndex((y) => y.q === x.q) === i);
-  const sh = market ? g.sh : sums[0].sh;
+  const sums = market ? [] : ROLLS.map((n) => ({ n, ...order(g, { rolls: n }, S.view) })).filter((x, i, all) => x.q >= (g.l || 1) && all.findIndex((y) => y.q === x.q) === i);
+  const sh = market ? g.sh : sums[0]?.sh;
   const where = S.view === 'ali' ? 'Australia' : '2527'; // AliExpress only says what it costs per country
   facts.push(sh == null ? `${price}. ${market ? "Postage wasn't shown, so add it yourself." : "Postage to 2527 isn't known, so check it at the checkout."}`
     : sums.length > 1 ? `${price}, before postage.` : sh ? `${price}, plus ${sums[0]?.about ? 'about ' : ''}${money(sh)} postage to ${where}.` : `${price}, with ${sums[0]?.about ? 'probably ' : ''}free postage to ${where}.`);
   if (g.n) facts.push(`${g.n} to get this price.`);
+  if (g.q) facts.push(dealText(g, s));
+  if (g.l) facts.push(`${shop} only sells ${g.l} or more of these at a time. You can mix the colours.`);
   if (g.r) facts.push("This is a refill. It doesn't come with a spool.");
   if (g.e) facts.push(`The store's price list doesn't give the weight, so ${weight(g.kg)} is a guess from the shipping weight. Check it on the product page.`);
   if (g.d && g.d !== 1.75) facts.push(`${g.d} mm filament. It won't fit a 1.75 mm printer.`);
@@ -658,8 +671,8 @@ function detail(r, id) {
     g.i ? h('img', { src: picture(safe(g.i)), alt: '', width: 84, height: 84, loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (e) => e.target.remove() }) : null,
     h('div', null, facts.map((t) => h('p', null, t)))));
   if (sh != null && sums.length > 1) {
-    box.append(h('h3', null, 'Posted to 2527'), h('table', { class: 'sums' }, h('thead', null, h('tr', null, h('th', null, g.kg > 1.5 ? 'Packs' : 'Rolls'), h('th', null, 'Postage'), h('th', null, 'Per kg, posted'))),
-      h('tbody', null, sums.map((x) => h('tr', { 'aria-current': x.q === r.o.q && !S.bare ? 'true' : null }, h('th', { scope: 'row' }, x.q), h('td', null, postText(x)), h('td', null, x.sh == null ? '' : money(x.pk)))))),
+    box.append(h('h3', null, 'Posted to 2527'), h('table', { class: 'sums' }, h('thead', null, h('tr', null, h('th', null, g.kg > 1.5 ? 'Packs' : 'Rolls'), g.q ? h('th', null, 'Price') : null, h('th', null, 'Postage'), h('th', null, 'Per kg, posted'))),
+      h('tbody', null, sums.map((x) => h('tr', { 'aria-current': x.q === r.o.q && !S.bare ? 'true' : null }, h('th', { scope: 'row' }, x.q), g.q ? h('td', null, money(x.p)) : null, h('td', null, postText(x)), h('td', null, x.sh == null ? '' : money(x.pk)))))),
       h('p', { class: 'small' }, s?.post === 'page' ? `From ${shop}'s delivery page.` : `Looked up at ${shop}'s checkout${s?.post ? ' ' + ago(s.post) : ''}.`));
   }
 
@@ -1014,9 +1027,12 @@ function nothing() {
     li.append(h('button', { type: 'button', class: 'tell', onclick: () => openAlerts(defOf(S)) }, bell(), "Tell me when it's in stock"));
     return li;
   }
-  const kg = [...new Set(other.map((r) => r.g.kg))].sort((x, y) => x - y).map(weight);
+  const show = () => { S.rolls = n; change(); };
+  const big = other.filter((r) => r.g.kg > MOST[S.rolls]);
+  if (!big.length) return say(`Not for ${howMany(S.rolls)}`, `In stock, but only sold ${Math.min(...other.map((r) => r.g.l))} or more at a time.`, `Show ${count(other.length, 'product')}`, show);
+  const kg = [...new Set(big.map((r) => r.g.kg))].sort((x, y) => x - y).map(weight);
   const sizes = kg.length > 3 ? `${kg[0]} to ${kg.at(-1)}` : kg.join(' and ');
-  return say('Only in bigger packs', `In stock in ${sizes} packs.`, `Show ${count(other.length, 'product')}`, () => { S.rolls = n; change(); });
+  return say('Only in bigger packs', `In stock in ${sizes} packs.`, `Show ${count(other.length, 'product')}`, show);
 }
 // More rolls usually cost less per kg. Where that's at least a tenth, say so, or nobody would know.
 function drawTip() {

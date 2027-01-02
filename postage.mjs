@@ -10,7 +10,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { SlowDown, callStore } from './assistant.mjs';
-import { getJson, round2, wait } from './lib.mjs';
+import { ROLLS, getJson, packsFor, round2, wait } from './lib.mjs';
+
+export { ROLLS, packsFor };
 
 const HOME = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', address_locality: 'Albion Park' };
 const CONTEXT = { address_country: 'AU', address_region: 'NSW', postal_code: '2527', currency: 'AUD', intent: 'Comparing the delivered price of filament between stores before choosing one' };
@@ -20,10 +22,6 @@ const ASKS_A_MONTH = 16; // per store
 const PAUSE = 4000;
 const CLOSE = 1; // dollars. Near enough to stop asking
 const MONTH = 30;
-
-// The order sizes the app offers. Four rolls of a 1 kg product is four packs, of a 5 kg pack it's one.
-export const ROLLS = [1, 2, 4, 10];
-export const packsFor = (kg, rolls) => (kg > 1.5 ? Math.max(1, Math.round(rolls / kg)) : rolls);
 
 // Stores that charge in another currency are asked, and remembered, in that currency. Otherwise every move in the
 // exchange rate would look like a price nobody asked about.
@@ -143,12 +141,13 @@ export function postageFor(store, points, kg, price) {
 }
 
 // Writes the postage for 1, 2, 4 and 10 rolls on a card: po = [dollars or null, ...], pa = which of them are "about".
-// The card is in Australian dollars. `fx` is what one unit of the store's own currency is worth.
+// The card is in Australian dollars. `fx` is what one unit of the store's own currency is worth. What a store publishes
+// goes by what's left to pay after money off for more rolls (card.q). What its checkout said was for the full price.
 export function addPostage(store, points, card, fx = 1) {
   delete card.po;
   delete card.pa;
   const each = fx === 1 ? card.p : round2(card.p / fx);
-  const all = ROLLS.map((n) => { const k = packsFor(card.kg, n); return postageFor(store, points, round2(k * card.kg), round2(k * each)); });
+  const all = ROLLS.map((n, i) => { const k = packsFor(card.kg, n); return postageFor(store, points, round2(k * card.kg), round2(k * each * (store.post ? 1 - (card.q?.[i] || 0) : 1))); });
   if (all.every((x) => !x)) return;
   card.po = all.map((x) => (x ? round2(x.cost * fx) : null));
   const about = all.flatMap((x, i) => (x?.about ? [i] : []));
